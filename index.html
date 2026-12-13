@@ -785,9 +785,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @keyframes sslide{from{opacity:0;transform:translateX(-70px)}}
 .splash .sline{height:4px;width:0;margin-top:18px;border-radius:2px;background:linear-gradient(90deg,var(--gold),rgba(245,192,74,0));animation:sline .7s .3s forwards}
 @keyframes sline{to{width:min(460px,40vw)}}
-.bigev{position:absolute;left:50%;top:20%;z-index:8;text-align:center;pointer-events:none;white-space:nowrap;animation:bigev 2.7s ease both}
-.bigev small{display:block;font-size:clamp(14px,1.1vw,20px);letter-spacing:6px;color:#ffd34d;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-.bigev b{display:block;font-size:clamp(40px,4.4vw,84px);font-weight:900;color:#fff;-webkit-text-stroke:2px rgba(6,12,31,.55);text-shadow:0 6px 0 #0a1430,0 0 40px rgba(255,211,77,.6)}
+.bigev{position:absolute;left:50%;top:20%;z-index:30;text-align:center;pointer-events:none;white-space:nowrap;animation:bigev 2.7s ease both}
+.bigev canvas.bgt{display:block;position:static;inset:auto;margin:-4px auto 0}
+.bigev small{display:block;font-size:clamp(14px,1.1vw,20px);letter-spacing:3px;color:#ffd34d;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.bigev b{display:block;font-size:clamp(40px,4.4vw,84px);font-weight:900;color:#fff;text-shadow:3px 0px 0 rgba(6,12,31,.9),-3px 0px 0 rgba(6,12,31,.9),0px 3px 0 rgba(6,12,31,.9),0px -3px 0 rgba(6,12,31,.9),2px 2px 0 rgba(6,12,31,.9),-2px 2px 0 rgba(6,12,31,.9),2px -2px 0 rgba(6,12,31,.9),-2px -2px 0 rgba(6,12,31,.9),0 7px 0 #0a1430,0 0 40px rgba(255,211,77,.6)}
 @keyframes bigev{0%{opacity:0;transform:translateX(-50%) scale(.6)}12%{opacity:1;transform:translateX(-50%) scale(1.08)}20%{transform:translateX(-50%) scale(1)}80%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
 </style>
 </head>
@@ -2077,7 +2078,7 @@ const BIGSFX={train:()=>{[0,.5,1,1.5,2,2.5].forEach(w=>{tone(880,.18,'square',.0
  cannon:()=>{tone(300,.25,'square',.06);tone(400,.25,'square',.06,.25);noise(.6,.6,.7,600);tone(55,.6,'sine',.5,.7)},
  magnet:()=>{[0,.3,.6].forEach(w=>tone(110,.3,'sawtooth',.08,w));tone(220,1.4,'triangle',.08,.2)},
  reverse:()=>{[0,.3,.6,.9].forEach(w=>tone(1000,.15,'square',.06,w))}};
-function bigBanner(t){const host=document.getElementById('rbox');if(!host)return;const d=document.createElement('div');d.className='bigev';d.innerHTML=`<small>⚡ 대사건 발생</small><b>${t}</b>`;host.appendChild(d);setTimeout(()=>d.remove(),2700)}
+function bigBanner(t){const host=document.getElementById('rbox');if(!host)return;const d=document.createElement('div');d.className='bigev';d.innerHTML=`<small>⚡ 대사건 발생</small>`;/* 큰 글씨는 캔버스로: 가변 글꼴의 겹친 획 이음매에 그림자가 비치는 문제 방지 */const px=Math.round(Math.max(40,Math.min(84,innerWidth*.044))),dpr=Math.min(2,devicePixelRatio||1),f=`900 ${px}px Pretendard,'Malgun Gothic','Apple SD Gothic Neo','Segoe UI Emoji',sans-serif`;const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});g.font=f;const pad=Math.round(px*.5),w=Math.ceil(g.measureText(t).width)+pad*2,h=Math.round(px*1.6);c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';g.scale(dpr,dpr);g.font=f;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';const cx=w/2,cy=h/2-px*.04;g.save();g.shadowColor='rgba(255,211,77,.55)';g.shadowBlur=px*.45;g.fillStyle='#0a1430';g.fillText(t,cx,cy+px*.08);g.restore();g.lineWidth=px*.16;g.strokeStyle='#0a1430';g.strokeText(t,cx,cy+px*.08);g.lineWidth=px*.13;g.strokeStyle='rgba(6,12,31,.95)';g.strokeText(t,cx,cy);g.fillStyle='#fff';g.fillText(t,cx,cy);c.className='bgt';d.appendChild(c);host.appendChild(d);setTimeout(()=>d.remove(),2700)}
 function rStep(dt){dt*=RC.ts;RC.t+=dt;const R=G('race'),nT=TRACTORS.length;
  const live=[...Array(nT).keys()].filter(k=>RC.pos[k]<1),lead=Math.max(...RC.pos);
  for(const k of live){const st=R.stats[k],md=RC.md[k];
