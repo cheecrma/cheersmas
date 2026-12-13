@@ -1,0 +1,33 @@
+3D 모델 출처 (Credits)
+======================
+
+[tractor.glb]
+- 모델: "Tractor 01"
+- 작가: gogiart (agt14032013) - https://sketchfab.com/agt14032013
+- 라이선스: CC BY 4.0 (Creative Commons Attribution) - http://creativecommons.org/licenses/by/4.0/
+- 원본: https://sketchfab.com/3d-models/tractor-01-bfe215dfd50247e6b26ddefca2491d6b
+- 포함된 타이어: "Tractor Tire" - Kyle Burton (https://sketchfab.com/chimeracreations), CC BY 4.0
+  https://sketchfab.com/3d-models/none-2155e7ba7d4d4e50a981bd5cb4340364
+- 변경 사항: 방향/원점 조정, 바퀴 4개 분리(Wheel_FL/FR/RL/RR), 폴리곤 약 58만 -> 2.9만 감소(Decimate),
+  차체 재질을 Body_Paint로 정리하고 조 색을 입힐 수 있게 차체 텍스처를 회색조로 변환, glb 변환
+
+[tank.glb] - 방산 무한궤도 균형 잡기
+- 모델: "K9 THUNDER ARTILLERY"
+- 작가: Muhamad Mirza Arrafi (MirzaArrafiERV_45) - https://sketchfab.com/MirzaArrafiERV_45
+- 라이선스: CC BY 4.0 - http://creativecommons.org/licenses/by/4.0/
+- 원본: https://sketchfab.com/3d-models/k9-thunder-artillery-dda88d1dc5b34f1e95507ae848642d8a
+- 변경 사항: 방향/원점 조정, 포신(Gun)과 바퀴 16개(Wheel_L0~7, Wheel_R0~7) 분리, 텍스처 1024px로 축소, glb 변환
+
+[tree.glb] - 트랙터 레이스 배경 소나무
+- 모델: "Pine Tree - Proto Series - Free"
+- 작가: BitGem - https://sketchfab.com/bitgem
+- 라이선스: CC BY 4.0 - http://creativecommons.org/licenses/by/4.0/
+- 원본: https://sketchfab.com/3d-models/pine-tree-proto-series-free-08014e92a59244c992884091218230b8
+- 변경 사항: 빨간 원본을 초록 잎/갈색 줄기 정점 색으로 다시 칠함, 원점을 밑동으로, glb 변환
+
+[cabbage.glb] - 트랙터 레이스 양배추 밭
+- 모델: "Cabbage - Low Poly Medieval, CC0"
+- 작가: Avramania - https://sketchfab.com/Avramania
+- 라이선스: CC0 1.0 (퍼블릭 도메인, 표기 의무 없음) - http://creativecommons.org/publicdomain/zero/1.0/
+- 원본: https://sketchfab.com/3d-models/cabbage-low-poly-medieval-cc0-fc0d6be992dd40199eb1c6fc7694f41e
+- 변경 사항: 팔레트 텍스처를 정점 색으로 굽고 1,448 -> 380면으로 감소, 채도 조정, glb 변환
