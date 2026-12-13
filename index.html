@@ -785,6 +785,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @keyframes sslide{from{opacity:0;transform:translateX(-70px)}}
 .splash .sline{height:4px;width:0;margin-top:18px;border-radius:2px;background:linear-gradient(90deg,var(--gold),rgba(245,192,74,0));animation:sline .7s .3s forwards}
 @keyframes sline{to{width:min(460px,40vw)}}
+.bigev{position:absolute;left:50%;top:20%;z-index:8;text-align:center;pointer-events:none;white-space:nowrap;animation:bigev 2.7s ease both}
+.bigev small{display:block;font-size:clamp(14px,1.1vw,20px);letter-spacing:6px;color:#ffd34d;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.bigev b{display:block;font-size:clamp(40px,4.4vw,84px);font-weight:900;color:#fff;-webkit-text-stroke:2px rgba(6,12,31,.55);text-shadow:0 6px 0 #0a1430,0 0 40px rgba(255,211,77,.6)}
+@keyframes bigev{0%{opacity:0;transform:translateX(-50%) scale(.6)}12%{opacity:1;transform:translateX(-50%) scale(1.08)}20%{transform:translateX(-50%) scale(1)}80%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
 </style>
 </head>
 <body>
@@ -1092,6 +1096,30 @@ function makeGag(scene,t){const col=t.G.userData.col||0x888888;const metal=std(0
  const phoneS=mkTxt('📞 네, 부장님!','#1b2b5c','#ffffff'),kalS=mkTxt('🕕 칼퇴!','#ffffff','#ff3b5c');
  return {robot,legs,arms,wings,prop,ufo,ul,beam,snow,zzz,balloon,deer,dlegs,anvil,torn,cloud,phoneS,kalS}}
 
+/* ---------- 대사건 소품: 화물열차, 마법진, 물바다, 거대 양배추, 대포, 자석 ---------- */
+function makeBig(scene){const P={};
+ const tg=new THREE.Group(),cars=new THREE.Group();tg.add(cars);const blk=std(0x1d1f24,{roughness:.8,metalness:.3}),cc=[0x0b5cd5,0x8a3b2a,0x56606e,0x2f6b3a,0x9a6a2a,0x56606e,0x8a3b2a],wg=new THREE.CylinderGeometry(.6,.6,.35,14);
+ for(let i=0;i<7;i++){const g=new THREE.Group(),L=i?7:8.4,H=i?3.4:4.4;const b=new THREE.Mesh(new THREE.BoxGeometry(3.4,H,L),std(cc[i],{roughness:.6,metalness:.2}));b.position.y=H/2+1.1;b.castShadow=true;g.add(b);
+  for(const sx of [-1,1])for(const e of [-1,1]){const w=new THREE.Mesh(wg,blk);w.rotation.z=Math.PI/2;w.position.set(sx*1.55,.65,e*L*.32);g.add(w)}
+  if(!i){const ch=new THREE.Mesh(new THREE.CylinderGeometry(.45,.55,1.6,12),blk);ch.position.set(0,H+1.9,2.4);g.add(ch);const cab=new THREE.Mesh(new THREE.BoxGeometry(3.5,1.6,2.6),std(0xf2f4f8,{roughness:.4}));cab.position.set(0,H+1.9,-2.6);g.add(cab);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.45,12,8),new THREE.MeshBasicMaterial({color:0xfff2a8}));lamp.position.set(0,H*.7+1.1,L/2+.05);g.add(lamp);P.smokeY=H+2.8}
+  g.position.z=-i*7.8;cars.add(g)}
+ const bed=new THREE.Mesh(new THREE.BoxGeometry(4.4,.1,260),std(0x4a3f36,{roughness:.95}));bed.position.y=.05;bed.receiveShadow=true;tg.add(bed);
+ for(const sx of [-1,1]){const r=new THREE.Mesh(new THREE.BoxGeometry(.2,.18,260),std(0xb8bec8,{metalness:.8,roughness:.3}));r.position.set(sx*1.4,.14,0);tg.add(r)}
+ P.gates=[];for(const sz of [-1,1]){const pole=new THREE.Group();pole.position.set(-3.6,0,sz*24);const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.4,8),std(0xf2f2f2));post.position.y=1.7;pole.add(post);const arm=new THREE.Group();arm.position.y=3.1;const bar=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,22),std(0xe02d2d,{emissive:0x400000}));bar.position.z=-sz*11;arm.add(bar);pole.add(arm);pole.userData={arm,s:sz};tg.add(pole);P.gates.push(pole)}
+ tg.visible=false;scene.add(tg);P.train=tg;P.cars=cars;
+ const rm=new THREE.MeshBasicMaterial({color:0xc29bff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ P.rings=[0,1].map(()=>{const g=new THREE.Group();const a=new THREE.Mesh(new THREE.RingGeometry(3.3,3.6,56),rm);a.rotation.x=-Math.PI/2;const sp=[0,1].map(j=>{const h=new THREE.Group();h.rotation.x=-Math.PI/2;const m=new THREE.Mesh(new THREE.RingGeometry(2.3,2.45,3),rm);m.rotation.z=j*Math.PI/3;h.add(m);g.add(h);return m});const col=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,12,32,1,true),new THREE.MeshBasicMaterial({color:0xb48cff,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));col.position.y=6;g.add(a,col);g.userData.spin=sp;g.visible=false;scene.add(g);return g});
+ P.water=new THREE.Mesh(new THREE.PlaneGeometry(TL+260,TW+40),new THREE.MeshStandardMaterial({color:0x2f86d6,transparent:true,opacity:.62,roughness:.08,metalness:.25}));P.water.rotation.x=-Math.PI/2;P.water.position.set(TL/2,-.6,0);P.water.visible=false;scene.add(P.water);
+ {let g=mdlGeo('cabbage'),m;if(g){g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());g.translate(-c.x,-c.y,-c.z);const k=11/Math.max(sz.x,sz.y,sz.z);g.scale(k,k,k);m=std(0xffffff,{vertexColors:true,roughness:.8})}else{g=new THREE.IcosahedronGeometry(5.5,2);m=std(0x5d9c3a,{roughness:.8,flatShading:true})}
+  P.cab=new THREE.Mesh(g,m);P.cab.castShadow=true;P.cab.visible=false;scene.add(P.cab);P.cabR=5.5}
+ {const g=new THREE.Group(),met=std(0x2b2f36,{metalness:.7,roughness:.35}),wd=std(0x7a4a24,{roughness:.8});const bar=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.9,8,24),met);bar.rotation.z=-Math.PI/4;bar.position.set(1.2,3.6,0);g.add(bar);
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(1.62,1.62,.5,24),std(0xd4a017,{metalness:.8,roughness:.3}));band.rotation.z=-Math.PI/4;band.position.set(1.2+2.6,3.6+2.6,0);g.add(band);
+  for(const sz of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(2,2,.5,20),wd);w.rotation.x=Math.PI/2;w.position.set(0,2,sz*2.1);g.add(w)}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.visible=false;scene.add(g);P.cannon=g}
+ {const outer=new THREE.Group(),g=new THREE.Group();outer.add(g);const red=std(0xd8262e,{roughness:.4,metalness:.2}),sil=std(0xdfe4ea,{metalness:.85,roughness:.25});g.add(new THREE.Mesh(new THREE.TorusGeometry(4,1.3,14,32,Math.PI),red));
+  for(const sx of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.4,2.6),red);leg.position.set(sx*4,-1.2,0);g.add(leg);const tip=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.6,2.6),sil);tip.position.set(sx*4,-3.2,0);g.add(tip)}
+  g.rotation.z=-Math.PI/2;outer.visible=false;scene.add(outer);P.magnet=outer}
+ return P}
 /* ---------- 인스턴스 ---------- */
 function create(host,hud){let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){return null}if(!renderer.getContext())return null;
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -1100,7 +1128,7 @@ function create(host,hud){let renderer;try{renderer=new THREE.WebGLRenderer({ant
  scene.add(new THREE.HemisphereLight(0xffd9b8,0x3a2a1a,.75));const sun=new THREE.DirectionalLight(0xffc48a,2.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:50,bottom:-50,near:1,far:400});sun.shadow.bias=-.0004;scene.add(sun,sun.target);
  const W=buildWorld(scene);
  const T3=TRACTORS.map((tr,k)=>{const t=makeTractor(tr.c,k+1);t.G.position.set(0,0,laneZ(k));scene.add(t.G);return t});
- T3.forEach(t=>{t.gag=makeGag(scene,t)});
+ T3.forEach(t=>{t.gag=makeGag(scene,t)});const BIGP=makeBig(scene);
  const cows=[0,1,2,3].map(()=>{const c=makeCow();c.G.visible=false;scene.add(c.G);return c});
  const PN=PSys(2400,false),PA=PSys(4200,true);scene.add(PN.pts,PA.pts);
  const st={fw:[],shot:'line',shotT:0,lastClose:-9,lastSwitch:0,camP:new THREE.Vector3(-20,8,30),camL:new THREE.Vector3(5,1.5,0),fov:42,podium:false,t:0,evSeen:{},lab:{},rk:{},lbx:0,podT:0};
@@ -1108,7 +1136,7 @@ function create(host,hud){let renderer;try{renderer=new THREE.WebGLRenderer({ant
  function setShot(s,cut){st.shot=s;st.shotT=0;st.cut=cut}
  function frame(dt){const R=G('race'),rt=RC;if((typeof X3!=='undefined'))X3.autoQ(renderer);st.t+=dt;const cw=host.clientWidth,ch=host.clientHeight;if(renderer.domElement.width!==Math.round(cw*renderer.getPixelRatio())){renderer.setSize(cw,ch,false);cam.aspect=cw/ch;cam.updateProjectionMatrix();PN.mat.uniforms.uScale.value=PA.mat.uniforms.uScale.value=ch*.9}
   const pos=rt.pos,lead=Math.max(...pos),nT=TRACTORS.length;if(!rt.run){rt.flashA=Math.max(0,(rt.flashA||0)-dt*1.5);rt.shake=Math.max(0,(rt.shake||0)-dt)}
-  T3.forEach((t,k)=>{if(st.podium){t.G.position.y=t.baseY+Math.abs(Math.sin(st.t*3+k))*.05;return}const md=rt.md[k],px=pos[k]+(rt.ext?rt.ext[k]:0),x=px*TL-2.8,z=laneZ(k);const moving=(rt.run||rt.rp)&&md.m>0;t.G.position.x=x;t.G.position.y=moving?Math.abs(Math.sin(st.t*22+k))*.06:0;
+  T3.forEach((t,k)=>{if(st.podium){t.G.position.y=t.baseY+Math.abs(Math.sin(st.t*3+k))*.05;return}const md=rt.md[k],px=pos[k]+(rt.ext?rt.ext[k]:0),x=px*TL-2.8,z=laneZ(k);const moving=(rt.run||rt.rp)&&md.m>0;t.G.position.x=x;t.G.position.z=z;t.G.position.y=moving?Math.abs(Math.sin(st.t*22+k))*.06:0;
    t.G.rotation.z=md.type==='nitro'?.06:md.type==='mud'?Math.sin(st.t*18)*.03:0;t.G.rotation.x=md.type==='mud'?Math.sin(st.t*14)*.03:0;
    {const gt=md.type,T=md.T||1,el=T-md.t,u=Math.max(0,Math.min(1,el/T)),kin=Math.max(0,Math.min(1,el/.35,md.t/.35)),k2=kin*kin*(3-2*kin);const gg=t.gag;
     t.G.scale.setScalar(1);t.G.rotation.y=0;gg.robot.visible=false;gg.wings.visible=false;gg.ufo.visible=false;gg.zzz.visible=false;gg.balloon.visible=gg.deer.visible=gg.anvil.visible=gg.torn.visible=gg.cloud.visible=gg.phoneS.visible=gg.kalS.visible=false;if(gt!=='snowman')gg.snow.visible=false;
@@ -1135,6 +1163,9 @@ function create(host,hud){let renderer;try{renderer=new THREE.WebGLRenderer({ant
     else if(md.t>0&&gt==='teleport'){const s0=u<.3?1-u/.3:u<.7?0:(u-.7)/.3,ss=Math.max(.001,s0*s0*(3-2*s0));t.G.scale.set(ss*(.6+.4*ss),ss*(2-ss),ss*(.6+.4*ss));if(ss<.999)for(let i=0;i<4;i++){const c=new THREE.Color().setHSL(.55+Math.random()*.25,1,.65);PA.spawn(x+(Math.random()-.5)*4,Math.random()*5,z+(Math.random()-.5)*3,(Math.random()-.5)*4,(Math.random()-.5)*4,(Math.random()-.5)*4,.6,.7,0,c.r,c.g,c.b,1)}}
     else if(md.t>0&&gt==='moon'){t.G.rotation.y=Math.PI*k2;t.G.position.y=Math.abs(Math.sin(el*6))*.15;t.G.rotation.z=Math.sin(el*6)*.05;if(Math.random()<.3){const c=new THREE.Color().setHSL(Math.random(),.9,.65);PA.spawn(x,.3,z+(Math.random()-.5)*3,0,1.5,0,1,.9,0,c.r,c.g,c.b,1)}}
     else if(md.t>0&&gt==='wheelie'){const a=k2*.42+Math.sin(el*9)*.03*k2;t.G.rotation.z=a;t.G.position.y=Math.sin(a)*1.25;if(Math.random()<.9)for(const s of [1,-1])PN.spawn(x-1.3,.3,z+s*1.1,-3-Math.random()*3,1+Math.random()*2,s*Math.random(),1,1.2,2.4,.62,.47,.32,.55)}
+    else if(md.t>0&&(gt==='shortcut'||gt==='lost')){const sg=k<NL/2?-1:1,off=Math.sin(u*Math.PI)*(gt==='lost'?30:24);t.G.position.z=z+sg*off;t.G.rotation.y=-sg*Math.cos(u*Math.PI)*.7*k2+(gt==='lost'?Math.sin(el*5)*.6*k2:0);if(Math.random()<.8)PN.spawn(x-1.5,.4,t.G.position.z,(Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3,1,1.3,2.5,.45,.62,.25,.6)}
+    else if(md.t>0&&gt==='drill'){const dv=u<.18?u/.18:u>.82?(1-u)/.18:1,ee=dv*dv*(3-2*dv);t.G.position.y=-ee*5.5;t.G.rotation.z=(u<.18?-.5:u>.82?.5:0)*Math.sin(dv*Math.PI);if(Math.random()<.9)PN.spawn(x+(Math.random()-.5)*2,.4,z+(Math.random()-.5)*2,(Math.random()-.5)*4,2+Math.random()*4,(Math.random()-.5)*4,1,1.2,2,.42,.3,.18,.85,10);if(u>.82&&gt==='drill'&&md.dfx!==md.id){md.dfx=md.id;for(let i=0;i<40;i++)PN.spawn(x,.5,z,(Math.random()-.5)*10,4+Math.random()*6,(Math.random()-.5)*10,1,1,1,.42,.3,.18,.9,10)}}
+    else if(md.t>0&&gt==='selfie'){const sg=k<NL/2?-1:1;t.G.rotation.y=-sg*k2*Math.PI/2;t.G.position.y=Math.abs(Math.sin(el*5))*.2;if(((el*2.5)|0)!==(((el-dt)*2.5)|0))for(let i=0;i<30;i++)PA.spawn(x+(Math.random()-.5)*2,3.5,z+sg*2,(Math.random()-.5)*8,(Math.random()-.5)*8,(Math.random()-.5)*8,.25,1.4,0,1,1,1,1)}
     else if(md.t>0&&gt==='back'){t.G.rotation.x=Math.sin(st.t*25)*.03;t.beacon.material.emissiveIntensity=Math.sin(st.t*16)>0?5:0}}
    const d=px*TL;t.rw.forEach((w,i)=>w.rotation.z=(i?1:-1)*d/(t.rR||1.08));t.fw.forEach((w,i)=>w.rotation.z=(i?1:-1)*d/(t.fR||.6));
    t.flame.visible=md.type==='nitro';if(t.flame.visible)t.flame.scale.set(.8+Math.random()*.5,1,1);t.puddle.visible=md.type==='mud';t.beacon.material.emissiveIntensity=md.type==='engine'?(Math.sin(st.t*20)>0?4:0):1.5+Math.sin(st.t*6);
@@ -1146,6 +1177,22 @@ function create(host,hud){let renderer;try{renderer=new THREE.WebGLRenderer({ant
    if(md.type==='engine'&&Math.random()<.7)PN.spawn(x+1.2,2.6,z,(Math.random()-.5),2.5+Math.random(),(Math.random()-.5),2,1.2,3,.75,.75,.78,.6);
    if(md.type==='gold')for(let i=0;i<2;i++)PA.spawn(x+(Math.random()-.5)*5,Math.random()*4,z+(Math.random()-.5)*3,0,2+Math.random()*2,0,.8,.5,0,1,.82,.3,1);
    if(md.type==='wind')PA.spawn(x+8,1+Math.random()*3,z+(Math.random()-.5)*4,-30,0,0,.4,.35,0,.8,.9,1,.5)});
+  // 대사건 연출
+  {const B=rt.big,BP=BIGP,cv=renderer.domElement;BP.train.visible=false;BP.rings.forEach(r=>r.visible=false);BP.water.visible=false;BP.cab.visible=false;BP.cannon.visible=false;BP.magnet.visible=false;if(cv.style.filter&&!(B&&B.type==='freeze'))cv.style.filter='';
+   if(B&&rt.run){const u=Math.min(1,B.t/B.T),kin=Math.max(0,Math.min(1,B.t/.45,(B.T-B.t)/.45)),k2=kin*kin*(3-2*kin),X=k=>T3[k].G.position.x;
+    if(B.type==='train'){BP.train.visible=true;BP.train.position.x=B.x*TL-2.8+6.5;BP.cars.position.z=-80+u*190;BP.gates.forEach(p=>p.userData.arm.rotation.x=p.userData.s*Math.PI/2*(1-k2));if(Math.random()<.7)PN.spawn(BP.train.position.x,BP.smokeY,BP.cars.position.z+2.4,(Math.random()-.5),3+Math.random()*2,-2,2.2,1.6,3,.85,.85,.88,.6)}
+    else if(B.type==='swap'){[B.a,B.b].forEach((k,i)=>{const r=BP.rings[i];r.visible=true;r.position.set(X(k),.1,laneZ(k));r.scale.setScalar(Math.max(.01,k2));r.userData.spin.forEach((m,j)=>m.rotation.z+=dt*(j?-2:2));if(Math.random()<.8)PA.spawn(X(k)+(Math.random()-.5)*5,.3,laneZ(k)+(Math.random()-.5)*5,0,5+Math.random()*5,0,1,.9,0,.76,.6,1,1);const tt=T3[k].G;tt.position.y+=k2*(1.2+Math.sin(st.t*4)*.3);tt.rotation.y+=st.t*5*k2})}
+    else if(B.type==='flood'){BP.water.visible=true;BP.water.position.y=-.6+k2*1.5;T3.forEach((t,k)=>{t.G.position.y+=k2*(.55+Math.sin(st.t*2.2+k*1.3)*.35);t.G.rotation.z+=Math.sin(st.t*1.7+k)*.07*k2;t.G.rotation.x+=Math.cos(st.t*1.4+k)*.06*k2;if(k2>.6&&Math.random()<.5)PA.spawn(X(k)+2.6,.9,laneZ(k)+(Math.random()-.5)*2.6,4,2+Math.random()*2,(Math.random()-.5)*3,.6,.7,0,.8,.92,1,.9,9)})}
+    else if(B.type==='zerog'){T3.forEach((t,k)=>{t.G.position.y+=B.h[k]*k2+Math.sin(st.t*1.3+k)*.4*k2;t.G.rotation.z+=Math.sin(st.t*.8+k)*.45*k2;t.G.rotation.x+=Math.cos(st.t*.6+k*2)*.3*k2;if(Math.random()<.25)PA.spawn(X(k)+(Math.random()-.5)*6,t.G.position.y+(Math.random()-.5)*4,laneZ(k)+(Math.random()-.5)*4,0,.4,0,1.2,.5,0,.85,.9,1,.9)})}
+    else if(B.type==='chase'){const k=B.lk,lx=X(k),hit=.68,cx=u<hit?lx-55+(u/hit)*57:lx+2+(u-hit)/(1-hit)*80;BP.cab.visible=true;BP.cab.position.set(cx,BP.cabR,laneZ(k));BP.cab.rotation.z-=dt*6;BP.cab.scale.setScalar(Math.max(.01,Math.min(1,B.t/.3,(B.T-B.t)/.3)));if(Math.random()<.8)PN.spawn(cx-3,.4,laneZ(k)+(Math.random()-.5)*8,-3,2+Math.random()*2,(Math.random()-.5)*4,1,1.6,2.5,.62,.47,.32,.6);
+     if(u>=hit){if(B.hitFx!==1){B.hitFx=1;rt.shake=Math.max(rt.shake||0,.3);for(let i=0;i<60;i++)PN.spawn(lx,.5,laneZ(k),(Math.random()-.5)*10,2+Math.random()*5,(Math.random()-.5)*10,1,1.2,1.5,.45,.7,.3,.8)}T3[k].G.scale.set(1.35,.3,1.35)}
+     else T3.forEach((t,j)=>{if(Math.random()<.05)PA.spawn(X(j)+1,5,laneZ(j),0,3,0,.6,.9,0,1,.3,.3,1)})}
+    else if(B.type==='freeze'){cv.style.filter=k2>.3?'saturate(.12) brightness(.82) contrast(1.15)':'';const k=B.h;if(Math.random()<.9)PA.spawn(X(k)+(Math.random()-.5)*4,Math.random()*5,laneZ(k)+(Math.random()-.5)*3,-4,1,0,.5,.9,0,1,.85,.3,1)}
+    else if(B.type==='cannon'){const k=B.k,tt=T3[k].G,fu=(B.t-.7)/1.5;BP.cannon.visible=B.t<B.T-.2;BP.cannon.position.set(B.cx,0,laneZ(k));BP.cannon.scale.setScalar(Math.max(.01,Math.min(1,B.t/.35,(B.T-B.t)/.25)));
+     if(fu<0)tt.scale.setScalar(.001);else if(fu<=1){tt.position.y+=6.4*(1-fu)+Math.sin(fu*Math.PI)*17;tt.rotation.z+=fu*Math.PI*4;if(B.fx!==1){B.fx=1;rt.shake=Math.max(rt.shake||0,.4);rt.flashA=Math.max(rt.flashA||0,.25);for(let i=0;i<70;i++)PN.spawn(B.cx+4,6.4,laneZ(k),2+Math.random()*10,Math.random()*8,(Math.random()-.5)*8,1.2,1.6,3,.75,.73,.7,.8)}if(Math.random()<.9)PA.spawn(tt.position.x-1,tt.position.y,laneZ(k),-3,0,0,.5,1,0,1,.6,.2,1)}
+     else if(B.fx!==2){B.fx=2;rt.shake=Math.max(rt.shake||0,.3);for(let i=0;i<50;i++)PN.spawn(tt.position.x,.4,laneZ(k),(Math.random()-.5)*12,2+Math.random()*4,(Math.random()-.5)*12,1,1.4,2,.62,.47,.32,.7)}}
+    else if(B.type==='magnet'){let mx=-1e9;T3.forEach(t=>mx=Math.max(mx,t.G.position.x));BP.magnet.visible=true;BP.magnet.position.set(mx+22,13+Math.sin(st.t*2)*.6,0);BP.magnet.rotation.x=Math.sin(st.t*7)*.08;BP.magnet.scale.setScalar(Math.max(.01,k2));if(k2>.5)for(let i=0;i<3;i++){const k=(Math.random()*nT)|0;PA.spawn(X(k),2+Math.random()*2,laneZ(k),(mx+22-X(k))*.9,6,-laneZ(k)*.5,1,.6,0,.6,.85,1,1)}}
+    else if(B.type==='reverse'){T3.forEach((t,k)=>{if(k!==B.h){t.G.rotation.y+=Math.PI*k2;t.G.position.y+=Math.abs(Math.sin(st.t*10+k))*.15*k2}})}}}
   // 소
   cows.forEach(c=>c.G.visible=false);(rt.cows||[]).slice(0,4).forEach((cw2,i)=>{const c=cows[i];c.G.visible=true;const z0=laneZ(cw2.k);const p=Math.min(1,cw2.t/2.2);c.G.position.set(cw2.x*TL+6,0,z0+4.2-p*8.4);c.G.rotation.y=Math.PI/2+.3;c.legs.forEach((l,j)=>l.rotation.z=Math.sin(st.t*10+j*1.6)*.35)});
   st.fw=st.fw.filter(f=>{f.d-=dt;if(f.d>0)return true;f.up+=dt;const y0=1+f.up/.55*(f.y-1);if(f.up<.55){PA.spawn(f.x,y0,f.z,(Math.random()-.5)*.4,-1,(Math.random()-.5)*.4,.5,.9,0,1,.85,.5,1,0);return true}const c=new THREE.Color(f.c);for(let i=0;i<170;i++){const u=Math.random()*2-1,th=Math.random()*6.283,r=Math.sqrt(1-u*u),v=8+Math.random()*3;PA.spawn(f.x,f.y,f.z,r*Math.cos(th)*v,u*v,r*Math.sin(th)*v,1.3+Math.random()*.6,2.2,-.3,c.r*.7+.3,c.g*.7+.3,c.b*.7+.3,1,7)}st.flashFw=1;return false});
@@ -1161,8 +1208,8 @@ function create(host,hud){let renderer;try{renderer=new THREE.WebGLRenderer({ant
    /* 선두 위주: 1~3등(골인 뒤엔 아직 달리는 차의 1~2등)을 꼭 담고, 선두에서 38m 안의 차만 같이 담는다 */
    {const lv=[...Array(nT).keys()].filter(k=>rt.fin.indexOf(k)<0),src=rt.fin.length&&lv.length?lv:[...Array(nT).keys()];
     const xs=src.map(k=>(pos[k]+(rt.ext?rt.ext[k]:0))*TL-2.8).sort((a,b)=>b-a);let x1=xs[0];if(rt.fin.length)x1=Math.max(x1,TL+2);
-    let x0=Math.min(x1,xs[Math.min(rt.fin.length?1:2,xs.length-1)]);for(const x of xs)if(x>=x1-38)x0=Math.min(x0,x);
-    const asp=Math.max(.6,cam.aspect||1.6),half=Math.tan(21*Math.PI/180)*asp,D=Math.max(48,Math.min(110,(x1-x0+34)/(2*half)));
+    let x0=Math.min(x1,xs[Math.min(rt.fin.length?1:2,xs.length-1)]);for(const x of xs)if(x>=x1-52)x0=Math.min(x0,x);
+    const asp=Math.max(.6,cam.aspect||1.6),half=Math.tan(21*Math.PI/180)*asp,D=Math.max(56,Math.min(118,(x1-x0+34)/(2*half)));
     st.camD=st.camD==null?D:st.camD+(D-st.camD)*Math.min(1,dt*1.1);const cx=(x0+x1)/2+11,Dd=st.camD;
     const tp=v3a.set(cx-4,6+Dd*.17,Dd*.92),tl=v3b.set(cx+2,1.5,-3);
     st.camP.lerp(tp,Math.min(1,dt*1.6));st.camL.lerp(tl,Math.min(1,dt*1.9))}}
@@ -1752,6 +1799,10 @@ const SFX={click:()=>tone(720,.06,'square',.07),tick:()=>tone(1100,.05,'sine',.1
   noise(3.4,.45,.3,1200);noise(3,.3,.5,2600);SFX.clap(80,3.2);
   [0,.5,1.1,1.6].forEach(w=>{noise(.9,.5,1.6+w,400);tone(60,.6,'sine',.5,1.6+w)})}};
 const GAGSFX={
+ shortcut:()=>{tone(523,.1,'square',.06);tone(784,.15,'square',.06,.1);noise(.5,.2,.1,1500)},
+ lost:()=>{[392,370,349,330].forEach((f,i)=>tone(f,.25,'triangle',.1,i*.22))},
+ drill:()=>{for(let i=0;i<10;i++)noise(.08,.35,i*.12,300)},
+ selfie:()=>{[0,.45,.9].forEach(w=>{noise(.05,.4,w,7000);tone(1800,.04,'square',.05,w)})},
  robot:()=>{const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(120,a.currentTime);o.frequency.exponentialRampToValueAtTime(900,a.currentTime+.6);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.7);o.connect(g).connect(OUT(a));o.start();o.stop(a.currentTime+.75);[.65,.8,.95,1.1].forEach((w,i)=>{noise(.06,.5,w,2500);tone(220+i*60,.08,'square',.12,w)})},
  fly:()=>{noise(.8,.4,0,700);[523,659,784,1047,1319].forEach((f,i)=>tone(f,.12,'sine',.14,.15+i*.07));tone(1568,.5,'triangle',.12,.55)},
  giant:()=>{[0,.45,.9,1.35].forEach(w=>{tone(55,.4,'sine',.5,w);noise(.2,.35,w,300)})},
@@ -1844,15 +1895,15 @@ const ART={
   <rect x="58" y="76" width="78" height="14" rx="7" fill="#1a1d22"/>${[0,1,2,3,4].map(k=>`<circle cx="${66+k*15}" cy="83" r="5" fill="#4b525c"/>`).join('')}<path d="M62,76 L132,76 L126,64 L68,64 Z" fill="#3a5d96"/><rect x="80" y="50" width="34" height="15" rx="3" fill="#2c4a7c"/><text x="86" y="62" font-size="10" font-weight="900" fill="#fff" font-family="Pretendard,Malgun Gothic">LS</text><g transform="rotate(-25 112 56)"><rect x="110" y="53" width="38" height="5" rx="2" fill="#24395e"/></g></g>
   <text x="30" y="40" font-size="26" fill="#9fe0ff">🌬️</text><text x="196" y="150" font-size="18" font-weight="900" fill="#ffd34d" font-family="Pretendard,Malgun Gothic">12.3초</text></svg>`};
 const BIZ=[
- {v:'race',biz:'트랙터',a:['#9fd0ff','#2f74d8'],n:'트랙터 레이스 베팅',d:'6대의 LS 트랙터 중 1등을 맞혀라! 니트로, 진흙탕, 소 떼까지 터지는 경마형 레이스',pt:'1등 적중 3점, 2등 적중 1점',star:'MAIN'},
+ {v:'race',biz:'트랙터',a:['#9fd0ff','#2f74d8'],n:'트랙터 레이스 베팅',d:'6대의 LS 트랙터 중 1등을 맞혀라! 화물열차, 무중력, 시간 정지, 꼴찌 대포까지 터지는 황당 경마',pt:'1등 적중 3점, 2등 적중 1점',star:'MAIN'},
  {v:'mold',biz:'사출기',a:['#4f8fe0','#0b2f66'],n:'와인잔 사출 챌린지',d:'버튼을 누르는 동안 금형에 수지가 들어갑니다. 정확히 100%에서 멈춰 완벽한 와인잔을!',pt:'1등 5점, 2등 3점, 3등 1점'},
  {v:'conn',biz:'전자부품',a:['#1aa0e8','#063a6e'],n:'커넥터 리듬 세상',d:'조마다 4명이 한 명씩 나와 스페이스 하나로 박자를 맞춰요. 꽂고, 받아치고, 따라 하고, 리믹스까지!',pt:'조 합계 1, 2, 3등 5, 3, 1점'},
- {v:'def',biz:'특수',a:['#3d5f9a','#0b1838'],n:'무한궤도 균형 잡기',d:'산꼭대기 시소 위 LS 궤도 차량! 좌우로 궤도를 굴려 중심을 잡고 돌풍과 선물 상자를 버텨라',pt:'오래 버틴 순 5, 3, 1점'}];
+ {v:'def',biz:'특수',a:['#3d5f9a','#0b1838'],n:'무한궤도 균형 잡기',d:'조 대표 2명이 방향키를 하나씩! 산꼭대기 시소 위 LS 궤도 차량의 중심을 둘이 함께 잡아라',pt:'오래 버틴 순 5, 3, 1점'}];
 let IG='race';
 const BIZX={race:{no:'01',ka:'assets/ka_race.webp',bp:'center 62%',who:'조 전체 (베팅)',fmt:'6대 경주에 베팅',pts:[['1','적중 +3점'],['2','적중 +1점']]},
  mold:{no:'02',ka:'assets/ka_mold.webp',bp:'center 35%',who:'조 대표 1명',fmt:'10초 감각 승부',pts:[['1','5점'],['2','3점'],['3','1점']]},
  conn:{no:'03',ka:'assets/ka_conn.webp',bp:'center 8%',who:'조당 4명 릴레이',fmt:'4스테이지 리듬',pts:[['1','5점'],['2','3점'],['3','1점']]},
- def:{no:'04',ka:'assets/ka_def.webp',bp:'center 48%',who:'조 대표 1명',fmt:'최대 60초 버티기',pts:[['1','5점'],['2','3점'],['3','1점']]}};
+ def:{no:'04',ka:'assets/ka_def.webp',bp:'center 48%',who:'조 대표 2명 (방향키 하나씩)',fmt:'2인 협동, 최대 60초',pts:[['1','5점'],['2','3점'],['3','1점']]}};
 const medals=x=>`<span class="mds">${x.pts.map(([r,t])=>`<span class="md m${r}"><i>${r}</i>${t}</span>`).join('')}</span>`;
 /* 오프닝 타이틀: 첫 화면 위에 덮는다. Enter, 스페이스, 클릭으로 닫힘. 뒤에는 LS엠트론 실제 제품 사진이 천천히 바뀐다 (확대, 이동 없음) */
 const TSLIDE=[['assets/ls_tractor.webp','트랙터','42% 50%'],['assets/ls_injection.webp','사출기','62% 50%'],['assets/ls_conn.webp','전자부품','40% 50%'],['assets/ls_special.webp','특수','82% 50%']];
@@ -1984,7 +2035,7 @@ const EVTS={
  giant:{gag:1,good:1,m:1.5,t:2.6,lab:'🍄 거대화',c:k=>`🍄 ${k} 버섯 먹고 거대화! 쿵! 쿵! 밭이 흔들립니다!`},
  dance:{gag:1,good:0,m:0,t:2.0,lab:'🕺 댄스 타임',c:k=>`🕺 ${k} 갑자기 흥이 올라 춤을 춥니다! 지금 그럴 때가 아니에요!`},
  mini:{gag:1,good:0,m:.55,t:2.2,lab:'🐜 쪼그라듦',c:k=>`🐜 ${k} 갑자기 장난감 크기로 쪼그라들었어요! 삐약삐약!`},
- ufo:{gag:1,good:1,m:2.4,t:3.0,lab:'🛸 UFO 납치',c:k=>`🛸 어?! 하늘에서 UFO가! ${k} 납치당해서 앞으로 끌려갑니다! 개이득?!`},
+ ufo:{gag:1,good:1,m:1.9,t:3.0,lab:'🛸 UFO 납치',c:k=>`🛸 어?! 하늘에서 UFO가! ${k} 납치당해서 앞으로 끌려갑니다! 개이득?!`},
  banana:{gag:1,good:0,m:.3,t:1.8,lab:'🍌 바나나 껍질',c:k=>`🍌 ${k} 바나나 껍질 밟고 빙글빙글~ 이게 무슨 일이에요!`},
  sleep:{gag:1,good:0,m:0,t:2.2,lab:'😴 졸음 운전',c:k=>`😴 ${k} 운전석 산타가 꾸벅꾸벅 졸고 있어요! 일어나세요!`},
  snowman:{gag:1,good:0,m:.25,t:2.0,lab:'⛄ 눈사람 충돌',c:k=>`⛄ 쾅! ${k} 눈사람과 정면충돌! 눈가루가 펑펑!`},
@@ -1994,25 +2045,55 @@ const EVTS={
  balloon:{gag:1,good:1,m:1.5,t:2.6,lab:'🎈 풍선 비행',c:k=>`🎈 ${k} 풍선 다발에 매달려 둥실둥실~ 동심으로 돌아갑니다!`},
  deer:{gag:1,good:1,m:2.1,t:2.4,lab:'🦌 루돌프 견인',c:k=>`🦌 딸랑딸랑~ 루돌프 등장! ${k} 썰매처럼 끌려갑니다! 메리 크리스마스!`},
  kaltoe:{gag:1,good:1,m:2.3,t:1.6,lab:'🕕 칼퇴 본능',c:k=>`🕕 6시 땡! ${k} 칼퇴 본능 폭발! 아무도 못 말립니다!`},
- teleport:{gag:1,good:1,m:3.2,t:1.1,lab:'✨ 순간이동',c:k=>`✨ 슝! ${k} 순간이동! 방금 거기 있었는데?!`},
+ teleport:{gag:1,good:1,m:2.5,t:1.1,lab:'✨ 순간이동',c:k=>`✨ 슝! ${k} 순간이동! 방금 거기 있었는데?!`},
  moon:{gag:1,good:1,m:1.3,t:2.2,lab:'🕴️ 문워크',c:k=>`🕴️ ${k} 뒤돌아서 문워크로 전진! 근데 왜 더 빨라요?!`},
  wheelie:{gag:1,good:1,m:1.6,t:2.0,lab:'🏍️ 윌리',c:k=>`🏍️ ${k} 앞바퀴 번쩍! 윌리 주행! 트랙터 맞습니까?!`},
  anvil:{gag:1,good:0,m:.15,t:2.2,lab:'🔨 100톤 모루',c:k=>`🔨 쿵!!! 하늘에서 100톤 모루가! ${k} 납작해졌어요!`},
  tornado:{gag:1,good:0,m:.35,t:2.2,lab:'🌪️ 회오리',c:k=>`🌪️ ${k} 회오리바람에 휘말려 빙글빙글~ 어지러워요!`},
  rain:{gag:1,good:0,m:.5,t:2.4,lab:'🌧️ 개인 먹구름',c:k=>`🌧️ ${k} 머리 위에만 먹구름이! 혼자만 비 맞습니다!`},
+ shortcut:{gag:1,good:1,m:2.1,t:2.4,lab:'🌽 지름길 발견',c:k=>`🌽 ${k} 갑자기 옆 밭으로 빠집니다! 지름길이래요! 이거 반칙 아니에요?!`},
+ lost:{gag:1,good:0,m:.4,t:2.4,lab:'🧭 길 잃음',c:k=>`🧭 ${k} 지름길인 줄 알았는데… 길을 잃었습니다! 내비가 고장났어요!`},
+ drill:{gag:1,good:1,m:1.9,t:2.2,lab:'⛏️ 땅굴 파기',c:k=>`⛏️ ${k} 땅속으로 쏙! 두더지처럼 땅굴을 파고 전진합니다!`},
+ selfie:{gag:1,good:0,m:0,t:1.9,lab:'🤳 셀카 타임',c:k=>`🤳 ${k} 관중석 보고 멈췄어요! "여기 보세요~ 김치!" 지금 셀카 찍을 때예요?!`},
  phone:{gag:1,good:0,m:0,t:1.8,lab:'📞 부장님 전화',c:k=>`📞 띠리리~ ${k} 부장님 전화! "네, 네, 넵!" 받느라 멈춰 섰어요!`}};
+/* ===== 대사건: 레이스 전체를 흔드는 큰 사건 (한 판에 2~3번, 같은 판에서 겹치지 않음) ===== */
+const nmB=k=>`<b style="color:${TRACTORS[k].c};filter:brightness(1.3)">${TRACTORS[k].n}</b>`;
+const BIGS={
+ train:{T:3.6,lab:'🚂 화물열차 통과',start(B,o,lead){B.x=Math.min(.95,lead+.028)},bm(B,k){const p=RC.pos[k];return p>=B.x-.014&&p<B.x?0:1},c:()=>`🚂 땡땡땡! 밭 한가운데로 화물열차가 지나갑니다! 전원 대기! 아니 여기 철길이 왜 있어요?!`},
+ swap:{T:2.6,lab:'🔀 자리 바꾸기 마법진',start(B,o){B.a=o[0];B.b=o[o.length-1]},bm(B,k){return k===B.a||k===B.b?0:1},step(B){if(!B.done&&B.t>=1.3){B.done=1;const p=RC.pos[B.a];RC.pos[B.a]=RC.pos[B.b];RC.pos[B.b]=p;RC.flashA=.45}},c:B=>`🔀 수상한 마법진 등장! 1등 ${nmB(B.a)}, 꼴찌 ${nmB(B.b)}의 자리가 바뀝니다! 이게 되네?!`},
+ flood:{T:3.8,lab:'🌊 밭이 물바다',start(B){B.r=TRACTORS.map(()=>.5+Math.random()*1.1)},bm(B,k){return B.r[k]},c:()=>`🌊 스프링클러 대폭주! 밭이 순식간에 물바다! 전원 보트 모드로 노를 저어요~`},
+ zerog:{T:3.6,lab:'🌙 무중력 구간',start(B){B.r=TRACTORS.map(()=>.5+Math.random()*1.1);B.h=TRACTORS.map(()=>2.5+Math.random()*5)},bm(B,k){return B.r[k]},c:()=>`🌙 여기서부터 무중력 구간! 트랙터들이 둥실둥실 떠오릅니다! 중력 어디 갔어요?!`},
+ chase:{T:3.6,lab:'🥬 거대 양배추 추격',start(B,o){B.lk=o[o.length-1]},bm(B,k){return k===B.lk?(B.t>B.T*.68?.08:1.5):1.9},c:B=>`🥬 뒤에서 초대형 양배추가 굴러옵니다! 전원 도망쳐!! 꼴찌 ${nmB(B.lk)} 위험해요!`},
+ freeze:{T:3.0,lab:'⏸️ 시간 정지',start(B,o){const h=o.slice(Math.floor(o.length/2));B.h=h[rnd(h.length)]},bm(B,k){return k===B.h?2.4:0},c:B=>`⏸️ 시간이 멈췄습니다…! 그런데 ${nmB(B.h)} 혼자 움직이고 있어요?!`},
+ cannon:{T:2.8,lab:'💥 꼴찌 구제 대포',start(B,o,lead){B.k=o[o.length-1];B.from=RC.pos[B.k];B.to=Math.min(.94,Math.max(B.from,lead-.008));B.cx=B.from*420-2.8-4},bm(B,k){return k===B.k?0:1},step(B){const fu=Math.max(0,Math.min(1,(B.t-.7)/1.5));RC.pos[B.k]=B.from+(B.to-B.from)*fu*fu*(3-2*fu)},c:B=>`💥 꼴찌 구제 대포 발사! ${nmB(B.k)} 하늘을 가르며 선두권으로 날아갑니다!`},
+ magnet:{T:3.4,lab:'🧲 초대형 자석',start(B,o){B.rk={};o.forEach((k,i)=>B.rk[k]=i)},bm(B,k){return [.45,.7,1.4,1.7,1.9,2.1][B.rk[k]]||1.8},c:()=>`🧲 결승선 쪽에 초대형 자석이! 뒤에 있던 트랙터들이 쭉쭉 끌려옵니다! 승부는 원점!`},
+ reverse:{T:2.6,lab:'🔁 유턴 소동',start(B,o){B.h=o[rnd(o.length)]},bm(B,k){return k===B.h?1.8:-.5},c:B=>`🔁 "결승선이 반대쪽이래!" 헛소문에 다들 유턴! ${nmB(B.h)}만 못 들었어요!`}};
+const BIGSFX={train:()=>{[0,.5,1,1.5,2,2.5].forEach(w=>{tone(880,.18,'square',.06,w);tone(740,.18,'square',.06,w+.25)});tone(196,1.2,'sawtooth',.07,.3);noise(2.6,.18,.4,400)},
+ swap:()=>{[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.2,'sine',.1,i*.08));tone(2093,.5,'triangle',.08,1.3);noise(.3,.3,1.3,5000)},
+ flood:()=>{noise(1.8,.35,0,900);[0,.4,.8].forEach(w=>tone(330-w*100,.3,'sine',.12,w))},
+ zerog:()=>{[880,784,659,523,440].forEach((f,i)=>tone(f,.5,'sine',.08,i*.18))},
+ chase:()=>{[0,.35,.7,1.05,1.4,1.75,2.1].forEach(w=>{tone(60,.3,'sine',.4,w);noise(.15,.25,w,250)})},
+ freeze:()=>{tone(880,.9,'sine',.12);tone(440,1.2,'sine',.1,.05);noise(.4,.2,0,3000)},
+ cannon:()=>{tone(300,.25,'square',.06);tone(400,.25,'square',.06,.25);noise(.6,.6,.7,600);tone(55,.6,'sine',.5,.7)},
+ magnet:()=>{[0,.3,.6].forEach(w=>tone(110,.3,'sawtooth',.08,w));tone(220,1.4,'triangle',.08,.2)},
+ reverse:()=>{[0,.3,.6,.9].forEach(w=>tone(1000,.15,'square',.06,w))}};
+function bigBanner(t){const host=document.getElementById('rbox');if(!host)return;const d=document.createElement('div');d.className='bigev';d.innerHTML=`<small>⚡ 대사건 발생</small><b>${t}</b>`;host.appendChild(d);setTimeout(()=>d.remove(),2700)}
 function rStep(dt){dt*=RC.ts;RC.t+=dt;const R=G('race'),nT=TRACTORS.length;
  const live=[...Array(nT).keys()].filter(k=>RC.pos[k]<1),lead=Math.max(...RC.pos);
  for(const k of live){const st=R.stats[k],md=RC.md[k];
   if(md.t>0){md.t-=dt;if(md.t<=0){md.m=1;md.lab='';md.type=''}}
   if(Math.random()<dt*2.2)RC.tv[k]=0.040+st.spd*0.0012+Math.random()*0.022;
   RC.v[k]+=(RC.tv[k]-RC.v[k])*Math.min(1,dt*(0.9+st.acc*0.08));
-  const gapL=lead-RC.pos[k],late=lead>.65;const catchup=1+gapL*(late?6:3.5);const second=Math.max(...live.filter(j=>j!==k).map(j=>RC.pos[j]),0);const drag=gapL<1e-6&&RC.pos[k]-second>.025?(late?.9:.95):1;let spurt=RC.pos[k]>.82?1+((k*7+Math.floor(RC.t*1.5))%3)*.07:1;
-  const v=RC.v[k]*md.m*catchup*spurt*drag;RC.pos[k]=Math.max(0,Math.min(1,RC.pos[k]+v*dt));RC.wa[k]+=v*dt*420;
+  const gapL=lead-RC.pos[k],late=lead>.65;const catchup=(1+gapL*(late?7.5:5.5))*(gapL>.07?1+(gapL-.07)*18:1);const second=Math.max(...live.filter(j=>j!==k).map(j=>RC.pos[j]),0);const drag=gapL<1e-6&&RC.pos[k]-second>.025?(late?.9:.95):1;let spurt=RC.pos[k]>.82?1+((k*7+Math.floor(RC.t*1.5))%3)*.07:1;
+  const mm=md.m*(RC.bm?RC.bm[k]:1),v=RC.v[k]*mm*(mm>0?catchup*spurt*drag:1);RC.pos[k]=Math.max(0,Math.min(1,RC.pos[k]+v*dt));RC.wa[k]+=v*dt*420;
   if(md.m>0&&Math.random()<dt*7)RC.parts.push({k,type:'exh',x:RC.pos[k],life:1,dy:Math.random()});
   if(Math.random()<.5)RC.parts.push({k,type:md.type==='nitro'?'fire':md.type==='mud'?'mud':md.type==='engine'?'smoke':md.type==='gold'?'spark':'dust',x:RC.pos[k],life:1,dy:Math.random()});
   if(RC.pos[k]>=1){RC.fin.push(k);RC.vf[k]=Math.min(.08,Math.max(.035,v));md.m=1;md.t=0;md.lab='';md.type='';rFinish(k)}}
  RC.fin.forEach(k=>{RC.ext[k]+=RC.vf[k]*dt;RC.vf[k]*=Math.max(0,1-.18*dt);RC.wa[k]+=RC.vf[k]*dt*420});
+ if(!RC.bm)RC.bm=TRACTORS.map(()=>1);
+ if(RC.big){const B=RC.big,D=BIGS[B.type];B.t+=dt;if(D.step)D.step(B,live);if(B.t>=B.T||RC.fin.length){RC.big=null;RC.bm.fill(1)}else live.forEach(k=>RC.bm[k]=D.bm(B,k))}
+ else if(!RC.fin.length&&!RC.photo){if(RC.bigTh==null){RC.bigTh=[.24+Math.random()*.06,.5+Math.random()*.08];if(Math.random()<.6)RC.bigTh.push(.73+Math.random()*.05);RC.bigUsed=[]}
+  if(RC.bigTh.length&&lead>=RC.bigTh[0]&&live.length>2){RC.bigTh.shift();const ks=Object.keys(BIGS).filter(x=>RC.bigUsed.indexOf(x)<0);const type=ks[rnd(ks.length)];RC.bigUsed.push(type);const B={type,t:0,T:BIGS[type].T};const ord=live.slice().sort((a,b)=>RC.pos[b]-RC.pos[a]);BIGS[type].start(B,ord,lead);RC.big=B;RC.nextEvt=Math.max(RC.nextEvt,B.T+.4);RC.lastCast=RC.t+B.T;cast(BIGS[type].c(B));bigBanner(BIGS[type].lab);(BIGSFX[type]||SFX.whoosh)()}}
  RC.nextEvt-=dt;
  if(RC.nextEvt<=0&&!RC.fin.length&&RC.t>2){RC.nextEvt=lead>.7?.55+Math.random()*.55:1.1+Math.random()*1.1;const c=live.filter(k=>RC.pos[k]<.95&&RC.md[k].t<=0);if(c.length){const ordE=live.slice().sort((a,b)=>RC.pos[b]-RC.pos[a]);const k=c[rnd(c.length)],st=R.stats[k];const rk=ordE.indexOf(k);let pg=.38+st.luck*.03;if(lead>.55){if(rk===0)pg=.2;else if(rk===1)pg=.32;else if(rk>=ordE.length-2)pg=.75;else pg=.55}const good=Math.random()<pg;const gagRoll=Math.random()<.6;
   const pool=Object.entries(EVTS).filter(([,e])=>!!e.good===good&&!!e.gag===gagRoll);const [type,e]=pool[rnd(pool.length)];const md=RC.md[k];md.m=e.m;md.t=md.T=e.t;md.lab=e.lab;md.type=type;md.id=(RC.eid=(RC.eid||0)+1);
@@ -2518,7 +2599,7 @@ function blHud(g,cw,ch){const R=G('def'),s=Math.min(cw/1150,ch/800)*1.15;const a
   txt('기울기',gx,gy-56*s,17*s,'#c9d6ff');txt('한계 ±25°',gx,gy+30*s,15*s,Math.abs(ad)>18?'#ff8a8a':'#c9d6ff');txt(`${Math.abs(ad).toFixed(0)}°`,gx+6*s,gy-8*s,46*s,Math.abs(ad)>16?'#ff8a8a':Math.abs(ad)>10?'#ffd34d':'#fff');
   if(Math.abs(ad)>18&&!BL.over&&BL.run&&Math.sin(now*14)>0)txt('⚠ 위험!',gx,gy-r-22*s,30*s,'#ff5a5a');
   // 조작 안내
-  const d=blDrive();[[-1,'◀ 왼쪽','← / A / 좌클릭',cw*.12],[1,'오른쪽 ▶','→ / D / 우클릭',cw*.88]].forEach(([k,a,b,x])=>{const on=d===k;pill(x-120*s,ch-140*s,240*s,100*s,20*s,on?'rgba(255,211,77,.94)':'rgba(6,12,31,.66)',on?'#fff':'rgba(255,255,255,.3)');g.font=`900 ${34*s}px Pretendard,Malgun Gothic`;g.textAlign='center';g.fillStyle=on?'#0a1430':'#fff';g.fillText(a,x,ch-94*s);g.font=`800 ${18*s}px Pretendard,Malgun Gothic`;g.fillStyle=on?'#0a1430':'#c9d6ff';g.fillText(b,x,ch-62*s)});
+  const d=blDrive();[[-1,'◀ 왼쪽 담당','← 또는 A',cw*.12],[1,'오른쪽 담당 ▶','→ 또는 D',cw*.88]].forEach(([k,a,b,x])=>{const on=d===k;pill(x-120*s,ch-140*s,240*s,100*s,20*s,on?'rgba(255,211,77,.94)':'rgba(6,12,31,.66)',on?'#fff':'rgba(255,255,255,.3)');g.font=`900 ${34*s}px Pretendard,Malgun Gothic`;g.textAlign='center';g.fillStyle=on?'#0a1430':'#fff';g.fillText(a,x,ch-94*s);g.font=`800 ${18*s}px Pretendard,Malgun Gothic`;g.fillStyle=on?'#0a1430':'#c9d6ff';g.fillText(b,x,ch-62*s)});
   // 알림 문구는 타이머 아래에 차례로 쌓는다
   {const ms=[];if(BL.gustMsg>0&&!BL.over)ms.push([`🌬️ 돌풍! ${BL.gust>0?'▶▶':'◀◀'}`,'#9fe0ff',46,1]);if((BL.boxes||[]).some(b=>b.drop>.5)&&!BL.over)ms.push(['🎁 선물 상자 투하!','#ffd34d',38,1]);const a=now-(BL.msT||-9);if(a<1.3&&BL.ms>0&&!BL.over)ms.push([`⏱ ${BL.ms*10}초 돌파!`,'#b9ff9a',42,1+Math.max(0,1-a*5)*.4]);{const b=now-(BL.svT||-9);if(b<1.4&&!BL.over)ms.push([`😮‍💨 아슬아슬 세이브!${BL.saves>1?' x'+BL.saves:''}`,'#ffb0ff',48,1+Math.max(0,1-b*5)*.5])}
    let yy=(164+44)*s;ms.forEach(([t,c,sz,z])=>{g.save();g.translate(cw/2,yy);g.scale(z,z);txt(t,0,0,sz*s,c);g.restore();yy+=(sz+10)*s})}
@@ -2528,7 +2609,7 @@ function blHud(g,cw,ch){const R=G('def'),s=Math.min(cw/1150,ch/800)*1.15;const a
 /* 화면 */
 let B3I=null,B3RUN=null;function b3get(){if(B3I===false)return null;if(!B3I){try{B3I=(X3.ok()&&BAL3D.create())||false}catch(e){console.warn('3D 균형 실패',e);B3I=false}if(B3I)B3RUN=X3.runner(B3I,'def')}return B3I||null}
 VIEWS.def=()=>{const B3=b3get(),R=G('def');if(!R.times||R.times.length!==N()){R.times=Array(N()).fill(null);R.turn=0;R.phase='ready'}const rk=blRank(),t=R.turn;
- const card=R.phase==='ready'?`<div class="rhcard popin"><div class="rhk">${chip(t)} &nbsp;대표 1명 나와 주세요!</div><div class="rhs">🛡️ 궤도 균형 잡기</div><div class="rhd">산꼭대기 시소 위의 LS 궤도 차량! <b>왼쪽, 오른쪽</b>으로 움직여 중심을 잡고 <b>최대한 오래</b> 버텨요.<br>돌풍과 떨어지는 선물 상자를 조심하세요</div><div class="rhseq"><span class="on">← / A / 좌클릭</span><span class="on">→ / D / 우클릭</span></div>${blBest()?`<div class="rhd" style="font-size:clamp(17px,1.3vw,22px)">🥇 넘어야 할 기록 <b>${blBest().t.toFixed(1)}초</b> (${tl(blBest().i)})</div>`:''}<button class="btn gold big" onclick="blStart()">▶ 시작 (스페이스)</button></div>`
+ const card=R.phase==='ready'?`<div class="rhcard popin"><div class="rhk">${chip(t)} &nbsp;대표 2명 나와 주세요!</div><div class="rhs">🛡️ 궤도 균형 잡기</div><div class="rhd">한 명은 <b>왼쪽</b>, 한 명은 <b>오른쪽</b> 담당! 둘이 호흡을 맞춰 중심을 잡고 <b>최대한 오래</b> 버텨요.<br>동시에 누르면 힘이 상쇄돼요. 돌풍과 선물 상자를 조심하세요</div><div class="rhseq"><span class="on">👈 왼쪽 담당: ← 또는 A</span><span class="on">오른쪽 담당 👉: → 또는 D</span></div>${blBest()?`<div class="rhd" style="font-size:clamp(17px,1.3vw,22px)">🥇 넘어야 할 기록 <b>${blBest().t.toFixed(1)}초</b> (${tl(blBest().i)})</div>`:''}<button class="btn gold big" onclick="blStart()">▶ 시작 (스페이스)</button></div>`
   :R.phase==='over'?(()=>{const tm=R.times[t];const q=rankInfo(rk,blKey,t)||{r:0},top=q.r===0&&!q.tie&&rk.length>1;return `<div class="rhcard popin"><div class="rhk">${chip(t)} 기록</div><div class="rhsc" id="blscn">${tm!=null?tm.toFixed(1):'-'}<small>초</small></div><div class="rhrate" style="font-size:clamp(28px,2.4vw,40px);color:#ffd34d">${top?'🎉 새로운 1위!':'현재 '+rankTxt(rk,blKey,t)}</div>${(R.sv||[])[t]?`<div class="rhj"><span class="c">😮‍💨 아슬아슬 세이브 ${R.sv[t]}번</span></div>`:''}<div style="display:flex;gap:10px;justify-content:center"><button class="btn" onclick="blRetry()">↺ 이 조 다시</button><button class="btn gold big" onclick="blNext()">${ix().some(i=>R.times[i]==null)?'다음 조 ▶':'최종 결과 ▶'} (스페이스)</button></div></div>`})()
   :R.phase==='done'?`<div class="rhcard popin"><div class="rhs">🏆 균형 잡기 최종 결과</div>${podCards(rk,blKey,x=>R.times[x].toFixed(1)+'초')}</div>`:'';
  const order=[...rk,...ix().filter(i=>R.times[i]==null)];
@@ -2574,10 +2655,10 @@ function blDemo(g,W,H,T0){const t=T0%9,fall=t>6.6,sw=Math.sin(t*1.5),a=fall?.46:
 
 /* ================= 게임 인트로 (룰 + 예시) ================= */
 const INTRO={
- race:{steps:[['🎟️','각 조가 1등 할 것 같은 트랙터를 <b>하나씩</b> 골라요'],['🔢','1조부터 <b>순서대로</b> 트랙터 번호를 골라요. 같은 트랙터를 골라도 OK'],['🔥','레이스 중 니트로, 진흙탕, 소 떼 같은 <b>돌발 상황</b>이 터져요'],['🤖','가끔은 <b>트랜스포머 변신, UFO 납치, 공중제비, 눈사람 충돌</b> 같은 황당한 일도!'],['🏆','1등 맞히면 <b>+3점</b>, 2등 맞히면 <b>+1점</b>']],keys:'트랙터 카드 아래 조 번호 클릭'},
+ race:{steps:[['🎟️','각 조가 1등 할 것 같은 트랙터를 <b>하나씩</b> 골라요'],['🔢','1조부터 <b>순서대로</b> 트랙터 번호를 골라요. 같은 트랙터를 골라도 OK'],['🔥','트랙터마다 <b>변신, UFO 납치, 땅굴, 지름길, 부장님 전화</b> 같은 돌발 상황이 터져요'],['🚂','한 판에 2~3번 <b>대사건</b>! 화물열차, 무중력, 시간 정지, 꼴찌 대포… 끝까지 아무도 몰라요'],['🏆','1등 맞히면 <b>+3점</b>, 2등 맞히면 <b>+1점</b>']],keys:'트랙터 카드 아래 조 번호 클릭'},
  mold:{steps:[['👆','조 대표가 버튼이나 스페이스바를 <b>꾹 누르면</b> 안전문이 닫히고 형체가 끝난 뒤 <b>사출 시작</b>'],['⏱','100%까지 걸리는 시간은 <b>약 10초</b>. 충전율, 시간, 금형 투시는 <b>50%까지만</b> 보여요'],['🙈','50% 이후는 <b>감으로!</b> 마음속으로 초를 세 보세요'],['✋','<b>100%</b>라고 느낄 때 손을 떼면 냉각, 형개, 로봇 취출 순으로 결과 공개'],['🏅','100%에 가까운 순서로 <b>5점, 3점, 1점</b>']],keys:'스페이스바 또는 화면 버튼 꾹 누르기'},
  conn:{steps:[['👥','조마다 <b>4명</b>이 나와서 <b>한 명씩 한 스테이지</b>를 맡아요'],['🔌','1번 <b>커넥터 꽂기</b>, 2번 <b>부품 받아치기</b>, 3번 <b>선배칩 따라 하기</b>, 4번 <b>LS 리믹스</b>'],['🥁','버튼은 <b>스페이스 하나(또는 클릭)</b>. 소리를 잘 듣고 박자에 맞춰 누르면 끝!'],['🏆','4명 점수 합계(400점 만점)로 순위, <b>1, 2, 3등에 5, 3, 1점</b>']],keys:'스페이스 또는 화면 클릭'},
- def:{steps:[['🛡️','산꼭대기 <b>시소 위 LS 궤도 차량</b>, 조마다 대표 1명이 나와요'],['↔️','<b>← → (A, D)</b> 또는 <b>좌클릭, 우클릭</b>으로 궤도를 굴려 중심을 잡아요'],['🌬️','시간이 갈수록 <b>돌풍</b>이 세지고 <b>선물 상자</b>가 떨어져요. 기울기 25도를 넘으면 낙하산 타고 탈출!'],['🏆','<b>오래 버틴 순서</b>로 1, 2, 3등에 5, 3, 1점 (최대 60초)']],keys:'← → 또는 좌클릭, 우클릭'}};
+ def:{steps:[['👥','조마다 <b>대표 2명</b>이 나와서 <b>방향키를 하나씩</b> 맡아요'],['↔️','<b>왼쪽 담당은 ← (또는 A)</b>, <b>오른쪽 담당은 → (또는 D)</b>만 눌러요'],['🤝','둘이 <b>동시에 누르면 힘이 상쇄</b>돼요! 말로 신호를 맞추는 <b>호흡</b>이 핵심'],['🌬️','시간이 갈수록 <b>돌풍</b>이 세지고 <b>선물 상자</b>가 떨어져요. 기울기 25도를 넘으면 낙하산 탈출!'],['🏆','<b>오래 버틴 순서</b>로 1, 2, 3등에 5, 3, 1점 (최대 60초)']],keys:'왼쪽 담당 ←·A / 오른쪽 담당 →·D'}};
 VIEWS.intro=()=>{const b=BIZ.find(x=>x.v===IG),I=INTRO[IG],x=BIZX[IG];
  return `<div class="gv brief" style="--a1:${b.a[0]};--a2:${b.a[1]}"><div class="bhero"><img class="bka" src="${x.ka}" style="object-position:${x.bp}" alt="" onerror="this.remove()"><div class="bfade"></div>
  <div class="btxt"><div class="bkick"><button class="back" onclick="go('home')">← 홈</button><span class="gchip">GAME ${x.no} <em>/ 04</em></span><span>${b.biz} · HOW TO PLAY</span></div><h2>${b.n}</h2><p>${b.d}</p></div></div>
