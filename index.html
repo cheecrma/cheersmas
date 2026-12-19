@@ -790,6 +790,26 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .bigev small{display:block;font-size:clamp(14px,1.1vw,20px);letter-spacing:3px;color:#ffd34d;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 .bigev b{display:block;font-size:clamp(40px,4.4vw,84px);font-weight:900;color:#fff;text-shadow:3px 0px 0 rgba(6,12,31,.9),-3px 0px 0 rgba(6,12,31,.9),0px 3px 0 rgba(6,12,31,.9),0px -3px 0 rgba(6,12,31,.9),2px 2px 0 rgba(6,12,31,.9),-2px 2px 0 rgba(6,12,31,.9),2px -2px 0 rgba(6,12,31,.9),-2px -2px 0 rgba(6,12,31,.9),0 7px 0 #0a1430,0 0 40px rgba(255,211,77,.6)}
 @keyframes bigev{0%{opacity:0;transform:translateX(-50%) scale(.6)}12%{opacity:1;transform:translateX(-50%) scale(1.08)}20%{transform:translateX(-50%) scale(1)}80%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+
+/* ===== v37: 순서 뽑기, 리듬 타이밍 레인 ===== */
+.drawov{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(4,9,26,.72);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+.drawov.on{opacity:1}
+.drawcard{width:min(1100px,92vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,#13245a,#0a1638);border:1px solid rgba(245,192,74,.45);border-radius:26px;padding:clamp(22px,3vh,40px) clamp(22px,3vw,48px);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);transform:translateY(14px) scale(.97);transition:transform .3s cubic-bezier(.2,.9,.3,1.2)}
+.drawov.on .drawcard{transform:none}
+.drawcard .dk{font-size:clamp(16px,1.2vw,22px);font-weight:900;letter-spacing:4px;color:var(--gold)}
+.drawcard .dt{font-size:clamp(34px,3.2vw,58px);font-weight:900;margin-top:6px}
+.drawcard .dsub{color:#c9d6ff;font-size:clamp(15px,1.1vw,20px);margin-top:4px}
+.dgrid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:12px;margin:clamp(18px,3vh,34px) 0}
+.dslot{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px 14px;min-height:64px;transition:background .2s,border-color .2s}
+.dslot .dn{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;line-height:1;background:rgba(255,255,255,.1);color:#fff}
+.dslot .dc{flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap}
+.dslot .dc .chip{font-size:clamp(15px,1.15vw,20px)}
+.dslot.spin .dc{opacity:.55;filter:blur(.6px)}
+.dslot.fix{background:rgba(245,192,74,.1);border-color:rgba(245,192,74,.5);animation:dfix .35s cubic-bezier(.2,.9,.3,1.4)}
+.dslot.fix .dn{background:var(--gold);color:#0a1430}
+@keyframes dfix{0%{transform:scale(.9)}100%{transform:none}}
+.dbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.dbtns .btn[disabled]{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -1852,7 +1872,7 @@ function drawTractor(g,x,y,s,col,wa,b,tilt){g.save();g.translate(x,y+(b||0));if(
 /* ================= 라우팅 ================= */
 let cleanups=[],VIEW='home';
 function clearAll(){cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[]}
-function go(v){closeAsk();clearAll();if(v!=='race')rPreDrop();const ch=VIEW!==v;if(GDEF[v]&&ch&&S.setupDone)freshGame(v);VIEW=v;try{history.replaceState(null,'','#'+v)}catch(e){}FLIPV=null;render();const app=document.getElementById('app');app.scrollTop=0;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
+function go(v){closeAsk();if(DRAW){DRAW.tm.forEach(clearTimeout);removeEventListener('keydown',drawKey,true);DRAW.d.remove();DRAW=null}clearAll();if(v!=='race')rPreDrop();const ch=VIEW!==v;if(GDEF[v]&&ch&&S.setupDone){freshGame(v);drawAuto(v)}VIEW=v;try{history.replaceState(null,'','#'+v)}catch(e){}FLIPV=null;render();const app=document.getElementById('app');app.scrollTop=0;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
 /* 다시 그릴 때 data-flip 이 붙은 줄은 이전 위치에서 새 위치로 미끄러지듯 움직인다 */
 let FLIPV=null;
 function flipSnap(){const m={};document.querySelectorAll('#app [data-flip]').forEach(e=>{m[e.dataset.flip]=e.getBoundingClientRect().top});return m}
@@ -1869,6 +1889,25 @@ function resetGame(k){ask('이 게임을 처음부터 다시 할까요?<small>�
 let SIDE_OFF=(()=>{try{return sessionStorage.getItem("sideoff")==="1"}catch(e){return false}})();function toggleSide(){SIDE_OFF=!SIDE_OFF;try{sessionStorage.setItem("sideoff",SIDE_OFF?"1":"0")}catch(e){}SFX.click();render()}
 const rbtn=k=>("mold conn def".includes(k)?`<button class="btn" onclick="toggleSide()">${SIDE_OFF?"📋 기록 펼치기":"📋 기록 접기"}</button>`:"")+`<button class="btn" onclick="IG='${k}';go('intro')">📖 룰 보기</button><button class="btn" onclick="resetGame('${k}')">처음부터</button>`;
 
+
+/* ================= 순서 뽑기: 사출기, 전자부품, 특수는 조 순서를 무작위로 ================= */
+function seqOf(k){const R=G(k),all=ix();if(!Array.isArray(R.seq)||R.seq.length!==all.length||all.some(i=>R.seq.indexOf(i)<0))return all;return R.seq}
+function seqFresh(k){const R=G(k);if(k==='mold')return !(R.res||[]).some(v=>v!=null);if(k==='def')return !(R.times||[]).some(v=>v!=null);if(k==='conn')return !Object.values(R.sc||{}).some(a=>a&&a.some(v=>v!=null));return false}
+function seqApply(k){const R=G(k),q=seqOf(k);if(k==='mold'){R.cur=q[0];R.fin=false}else if(k==='def'){R.turn=q[0];R.phase='ready';if(typeof blInit==='function')blInit()}else if(k==='conn'){R.order=q.slice();R.ti=0;R.mi=0;R.phase='ready';RH.st=null}save();render()}
+let DRAW=null;
+function drawKey(e){if(!DRAW)return;e.stopImmediatePropagation();if(e.repeat)return;if(e.key==='Enter'||e.code==='Space'){e.preventDefault();if(DRAW.ready)drawClose()}else if((e.key||'').toLowerCase()==='r'){e.preventDefault();drawRoll()}else if(e.key==='Escape'){e.preventDefault();drawClose()}}
+function drawOrder(k){if(DRAW||N()<2)return;const b=BIZ.find(x=>x.v===k);const d=document.createElement('div');d.className='drawov';
+ d.innerHTML=`<div class="drawcard"><div class="dk">🎲 순서 뽑기</div><div class="dt">${b?b.n:''}</div><div class="dsub">어느 조가 먼저 할까요?</div><div class="dgrid" style="--cols:${N()<=4?N():N()<=6?3:N()<=8?4:N()<=10?5:6}">${ix().map((_,j)=>`<div class="dslot" id="ds${j}"><span class="dn">${j+1}</span><span class="dc"></span></div>`).join('')}</div><div class="dbtns"><button class="btn" id="drre" onclick="drawRoll()">🎲 다시 뽑기 (R)</button><button class="btn gold big" id="drgo" onclick="drawClose()" disabled>이 순서로 시작 ▶ (Enter)</button></div></div>`;
+ document.body.appendChild(d);DRAW={k,d,ready:false,tm:[]};addEventListener('keydown',drawKey,true);requestAnimationFrame(()=>d.classList.add('on'));drawRoll()}
+function drawRoll(){if(!DRAW)return;const D=DRAW;D.tm.forEach(clearTimeout);D.tm=[];D.ready=false;const go=document.getElementById('drgo');if(go)go.disabled=true;
+ const n=N(),q=ix().slice();for(let i=q.length-1;i>0;i--){const j=rnd(i+1);[q[i],q[j]]=[q[j],q[i]]}D.q=q;
+ const slots=[...Array(n).keys()].map(j=>document.getElementById('ds'+j));slots.forEach(el=>{el.classList.remove('fix');el.classList.add('spin')});
+ /* 0.9초 동안 칸마다 조 이름이 빠르게 바뀌다가, 1번 칸부터 하나씩 멈춘다 */
+ const t0=performance.now();const spin=()=>{if(DRAW!==D)return;slots.forEach((el,j)=>{if(el.classList.contains('fix'))return;const i=rnd(n);el.querySelector('.dc').innerHTML=chip(i)});const id=setTimeout(spin,70);D.tm.push(id);if(performance.now()-t0<2600&&Math.random()<.5)tone(900+rnd(500),.03,'square',.03)};spin();
+ slots.forEach((el,j)=>{D.tm.push(setTimeout(()=>{if(DRAW!==D)return;el.classList.remove('spin');el.classList.add('fix');el.querySelector('.dc').innerHTML=chip(q[j]);tone(520+j*70,.12,'triangle',.12);if(j===n-1){D.ready=true;const g=document.getElementById('drgo');if(g)g.disabled=false;SFX.fan()}},900+j*Math.max(110,Math.min(220,1600/n))))})}
+function drawClose(){if(!DRAW)return;const D=DRAW;if(!D.ready){/* 다 멈추기 전에 누르면 결과를 바로 보여 준다 */D.tm.forEach(clearTimeout);D.tm=[];D.q.forEach((i,j)=>{const el=document.getElementById('ds'+j);if(el){el.classList.remove('spin');el.classList.add('fix');el.querySelector('.dc').innerHTML=chip(i)}});D.ready=true;const g=document.getElementById('drgo');if(g)g.disabled=false;return}
+ D.tm.forEach(clearTimeout);removeEventListener('keydown',drawKey,true);DRAW=null;const R=G(D.k);R.seq=D.q.slice();SFX.go();seqApply(D.k);D.d.classList.remove('on');setTimeout(()=>D.d.remove(),300)}
+function drawAuto(v){if(v!=='mold'&&v!=='conn'&&v!=='def')return;setTimeout(()=>{if(VIEW===v&&!DRAW&&!ASK&&seqFresh(v))drawOrder(v)},380)}
 /* ================= 홈 ================= */
 const ART={
  race:`<svg viewBox="0 0 260 170"><ellipse cx="128" cy="152" rx="112" ry="11" fill="rgba(0,0,0,.28)"/><path class="a-lines" d="M4,104 h34 M0,120 h26 M8,88 h24" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/><g class="a-bounce">
@@ -1896,14 +1935,14 @@ const ART={
   <rect x="58" y="76" width="78" height="14" rx="7" fill="#1a1d22"/>${[0,1,2,3,4].map(k=>`<circle cx="${66+k*15}" cy="83" r="5" fill="#4b525c"/>`).join('')}<path d="M62,76 L132,76 L126,64 L68,64 Z" fill="#3a5d96"/><rect x="80" y="50" width="34" height="15" rx="3" fill="#2c4a7c"/><text x="86" y="62" font-size="10" font-weight="900" fill="#fff" font-family="Pretendard,Malgun Gothic">LS</text><g transform="rotate(-25 112 56)"><rect x="110" y="53" width="38" height="5" rx="2" fill="#24395e"/></g></g>
   <text x="30" y="40" font-size="26" fill="#9fe0ff">🌬️</text><text x="196" y="150" font-size="18" font-weight="900" fill="#ffd34d" font-family="Pretendard,Malgun Gothic">12.3초</text></svg>`};
 const BIZ=[
- {v:'race',biz:'트랙터',a:['#9fd0ff','#2f74d8'],n:'트랙터 레이스 베팅',d:'6대의 LS 트랙터 중 1등을 맞혀라! 화물열차, 무중력, 시간 정지, 꼴찌 대포까지 터지는 황당 경마',pt:'1등 적중 3점, 2등 적중 1점',star:'MAIN'},
+ {v:'race',biz:'트랙터',a:['#9fd0ff','#2f74d8'],n:'트랙터 레이스 베팅',d:'6대의 LS 트랙터 중 1등을 맞혀라! 변신, UFO 납치, 땅굴, 부장님 전화까지 터지는 황당 경마',pt:'1등 적중 3점, 2등 적중 1점',star:'MAIN'},
  {v:'mold',biz:'사출기',a:['#4f8fe0','#0b2f66'],n:'와인잔 사출 챌린지',d:'버튼을 누르는 동안 금형에 수지가 들어갑니다. 정확히 100%에서 멈춰 완벽한 와인잔을!',pt:'1등 5점, 2등 3점, 3등 1점'},
- {v:'conn',biz:'전자부품',a:['#1aa0e8','#063a6e'],n:'커넥터 리듬 세상',d:'조마다 4명이 한 명씩 나와 스페이스 하나로 박자를 맞춰요. 꽂고, 받아치고, 따라 하고, 리믹스까지!',pt:'조 합계 1, 2, 3등 5, 3, 1점'},
+ {v:'conn',biz:'전자부품',a:['#1aa0e8','#063a6e'],n:'커넥터 리듬 세상',d:'조마다 2명이 한 명씩 나와 스페이스 하나로 박자를 맞춰요. 화면 아래 노트가 원에 닿는 순간 탁!',pt:'조 합계 1, 2, 3등 5, 3, 1점'},
  {v:'def',biz:'특수',a:['#3d5f9a','#0b1838'],n:'무한궤도 균형 잡기',d:'조 대표 2명이 방향키를 하나씩! 산꼭대기 시소 위 LS 궤도 차량의 중심을 둘이 함께 잡아라',pt:'오래 버틴 순 5, 3, 1점'}];
 let IG='race';
 const BIZX={race:{no:'01',ka:'assets/ka_race.webp',bp:'center 62%',who:'조 전체 (베팅)',fmt:'6대 경주에 베팅',pts:[['1','적중 +3점'],['2','적중 +1점']]},
  mold:{no:'02',ka:'assets/ka_mold.webp',bp:'center 35%',who:'조 대표 1명',fmt:'10초 감각 승부',pts:[['1','5점'],['2','3점'],['3','1점']]},
- conn:{no:'03',ka:'assets/ka_conn.webp',bp:'center 8%',who:'조당 4명 릴레이',fmt:'4스테이지 리듬',pts:[['1','5점'],['2','3점'],['3','1점']]},
+ conn:{no:'03',ka:'assets/ka_conn.webp',bp:'center 8%',who:'조당 2명 릴레이',fmt:'2스테이지 리듬',pts:[['1','5점'],['2','3점'],['3','1점']]},
  def:{no:'04',ka:'assets/ka_def.webp',bp:'center 48%',who:'조 대표 2명 (방향키 하나씩)',fmt:'2인 협동, 최대 60초',pts:[['1','5점'],['2','3점'],['3','1점']]}};
 const medals=x=>`<span class="mds">${x.pts.map(([r,t])=>`<span class="md m${r}"><i>${r}</i>${t}</span>`).join('')}</span>`;
 /* 오프닝 타이틀: 첫 화면 위에 덮는다. Enter, 스페이스, 클릭으로 닫힘. 뒤에는 LS엠트론 실제 제품 사진이 천천히 바뀐다 (확대, 이동 없음) */
@@ -2006,7 +2045,7 @@ let PREW=0;function preWarm(){if(PREW)return;PREW=1;const step=[()=>{try{m3get()
 AFTER.home=()=>preWarm();
 function rPreDrop(){if(RPRE){try{RPRE.inst.dispose()}catch(e){}RPRE=null}}
 AFTER.race=()=>{const R=G('race');if(R.phase==='bet'){rBetPaint();setTimeout(()=>{const go=()=>rPrebuild();window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):go()},900);return}const nT=TRACTORS.length;
- RC={ext:Array(nT).fill(0),vf:Array(nT).fill(0),pos:Array(nT).fill(0),v:Array(nT).fill(0),tv:Array(nT).fill(.023),md:TRACTORS.map(()=>({m:1,t:0,lab:'',type:''})),wa:Array(nT).fill(0),fin:[],t:0,ts:1,nextEvt:3.0,parts:[],cows:[],camX:0,shake:0,photo:false,run:false,ended:false,flashA:0,cheerT:0,lastCast:0};
+ RC={ext:Array(nT).fill(0),vf:Array(nT).fill(0),pos:Array(nT).fill(0),v:Array(nT).fill(0),tv:Array(nT).fill(.03),md:TRACTORS.map(()=>({m:1,t:0,lab:'',type:''})),wa:Array(nT).fill(0),fin:[],t:0,ts:1,nextEvt:3.0,parts:[],cows:[],camX:0,shake:0,photo:false,run:false,ended:false,flashA:0,cheerT:0,lastCast:0};
  let cv=document.getElementById('rcv');let R3=null;
  /* 베팅하는 동안 미리 만들어 둔 3D 장면이 있으면 그대로 끼워 넣어 출발 순간 멈칫하지 않게 */
  if(RPRE){const o=document.getElementById('r3');o.replaceWith(RPRE.host);cv.replaceWith(RPRE.cv);cv=RPRE.cv;R3=RPRE.inst;RPRE=null}
@@ -2083,7 +2122,7 @@ function rStep(dt){dt*=RC.ts;RC.t+=dt;const R=G('race'),nT=TRACTORS.length;
  const live=[...Array(nT).keys()].filter(k=>RC.pos[k]<1),lead=Math.max(...RC.pos);
  for(const k of live){const st=R.stats[k],md=RC.md[k];
   if(md.t>0){md.t-=dt;if(md.t<=0){md.m=1;md.lab='';md.type=''}}
-  /* 전체 속도 0.5배: 레이스를 길게 해서 개그와 대사건을 하나씩 볼 수 있게 */if(Math.random()<dt*1.6)RC.tv[k]=(0.040+st.spd*0.0012+Math.random()*0.022)*.5;
+  /* 전체 속도 0.66배: 레이스를 길게 해서 개그와 대사건을 하나씩 볼 수 있게 */if(Math.random()<dt*1.6)RC.tv[k]=(0.040+st.spd*0.0012+Math.random()*0.022)*.66;
   RC.v[k]+=(RC.tv[k]-RC.v[k])*Math.min(1,dt*(0.9+st.acc*0.08));
   const gapL=lead-RC.pos[k],late=lead>.65;const catchup=(1+gapL*(late?7.5:5.5))*(gapL>.07?1+(gapL-.07)*18:1);const second=Math.max(...live.filter(j=>j!==k).map(j=>RC.pos[j]),0);const drag=gapL<1e-6&&RC.pos[k]-second>.025?(late?.9:.95):1;let spurt=RC.pos[k]>.82?1+((k*7+Math.floor(RC.t*1.5))%3)*.07:1;
   const mm=md.m*(RC.bm?RC.bm[k]:1),v=RC.v[k]*mm*(mm>0?catchup*spurt*drag:1);RC.pos[k]=Math.max(0,Math.min(1,RC.pos[k]+v*dt));RC.wa[k]+=v*dt*420;
@@ -2093,10 +2132,10 @@ function rStep(dt){dt*=RC.ts;RC.t+=dt;const R=G('race'),nT=TRACTORS.length;
  RC.fin.forEach(k=>{RC.ext[k]+=RC.vf[k]*dt;RC.vf[k]*=Math.max(0,1-.18*dt);RC.wa[k]+=RC.vf[k]*dt*420});
  if(!RC.bm)RC.bm=TRACTORS.map(()=>1);
  if(RC.big){const B=RC.big,D=BIGS[B.type];B.t+=dt;if(D.step)D.step(B,live);if(B.t>=B.T||RC.fin.length){RC.big=null;RC.bm.fill(1)}else live.forEach(k=>RC.bm[k]=D.bm(B,k))}
- else if(!RC.fin.length&&!RC.photo){if(RC.bigTh==null){RC.bigTh=[.16+Math.random()*.04,.39+Math.random()*.05,.61+Math.random()*.05];if(Math.random()<.5)RC.bigTh.push(.8+Math.random()*.03);RC.bigUsed=[]}
+ else if(!RC.fin.length&&!RC.photo){if(RC.bigTh==null){/* 대사건(열차, 마법진 등)은 쓰지 않는다: 개별 개그만 */RC.bigTh=[];RC.bigUsed=[]}
   if(RC.bigTh.length&&lead>=RC.bigTh[0]&&live.length>2){RC.bigTh.shift();const ks=Object.keys(BIGS).filter(x=>RC.bigUsed.indexOf(x)<0);const type=ks[rnd(ks.length)];RC.bigUsed.push(type);const B={type,t:0,T:BIGS[type].T};const ord=live.slice().sort((a,b)=>RC.pos[b]-RC.pos[a]);BIGS[type].start(B,ord,lead);RC.big=B;RC.nextEvt=Math.max(RC.nextEvt,B.T+1.1);RC.lastCast=RC.t+B.T;cast(BIGS[type].c(B));bigBanner(BIGS[type].lab);(BIGSFX[type]||SFX.whoosh)()}}
  RC.nextEvt-=dt;
- if(RC.nextEvt<=0&&!RC.fin.length&&RC.t>2){RC.nextEvt=lead>.7?1.4+Math.random()*.5:1.9+Math.random()*.8;const c=live.filter(k=>RC.pos[k]<.95&&RC.md[k].t<=0);/* 동시에 터지는 개그는 최대 2개 */if(live.filter(k=>RC.md[k].t>0).length>=2){RC.nextEvt=.7}else if(c.length){const ordE=live.slice().sort((a,b)=>RC.pos[b]-RC.pos[a]);const k=c[rnd(c.length)],st=R.stats[k];const rk=ordE.indexOf(k);let pg=.38+st.luck*.03;if(lead>.55){if(rk===0)pg=.2;else if(rk===1)pg=.32;else if(rk>=ordE.length-2)pg=.75;else pg=.55}const good=Math.random()<pg;const gagRoll=Math.random()<.6;
+ if(RC.nextEvt<=0&&!RC.fin.length&&RC.t>2){RC.nextEvt=lead>.7?1.3+Math.random()*.5:1.7+Math.random()*.7;const c=live.filter(k=>RC.pos[k]<.95&&RC.md[k].t<=0);/* 동시에 터지는 개그는 최대 2개 */if(live.filter(k=>RC.md[k].t>0).length>=2){RC.nextEvt=.7}else if(c.length){const ordE=live.slice().sort((a,b)=>RC.pos[b]-RC.pos[a]);const k=c[rnd(c.length)],st=R.stats[k];const rk=ordE.indexOf(k);let pg=.38+st.luck*.03;if(lead>.55){if(rk===0)pg=.2;else if(rk===1)pg=.32;else if(rk>=ordE.length-2)pg=.75;else pg=.55}const good=Math.random()<pg;const gagRoll=Math.random()<.6;
   const pool=Object.entries(EVTS).filter(([,e])=>!!e.good===good&&!!e.gag===gagRoll);const [type,e]=pool[rnd(pool.length)];const md=RC.md[k];md.m=e.m;md.t=md.T=e.t*1.25;md.lab=e.lab;md.type=type;md.id=(RC.eid=(RC.eid||0)+1);RC.lastCast=RC.t;
   cast(e.c(`<b style="color:${TRACTORS[k].c};filter:brightness(1.3)">${TRACTORS[k].n}</b>`));
   if(type==='nitro'){tone(200,.7,'sawtooth',.08);RC.shake=.4}else if(e.gag){GAGSFX[type]&&GAGSFX[type]()}else if(type==='cow'){tone(180,.5,'triangle',.15);tone(140,.6,'triangle',.15,.4);RC.cows.push({k,x:RC.pos[k],t:0})}else if(good)SFX.tick();else SFX.bad()}}
@@ -2229,7 +2268,7 @@ function stampSVG(v,still){const d=Math.abs(v-100);const [t,c]=d<=1?['PERFECT','
 function verdictOf(f){const d=f-100;if(Math.abs(d)<=1)return['🍷 완벽한 와인잔!','#f5c04a'];if(Math.abs(d)<=5)return[d<0?'👍 합격! 아주 살짝 덜 찼어요':'👍 합격! 아주 살짝 넘쳤어요','#4ade80'];if(d<-15)return['😱 미성형(Short Shot)! 수지가 모자라요','#8fb4ff'];if(d<0)return['😬 살짝 덜 찼어요','#b9cdff'];if(d<=15)return['😅 버(Flash)가 생겼어요','#ffc08a'];return['💥 수지 폭발! 버 대량 발생','#ff8a70']}
 VIEWS.mold=()=>{const M3=m3get(),R=G('mold');if(!R.res||R.res.length!==N()){R.res=Array(N()).fill(null);R.cur=0;R.fin=false}const res=R.res[R.cur],rk=moldRank(),inj=MD.phase==='inject',shown=res!=null&&MD.phase==='ready';
  const num=inj?(MD.fill<HIDE_AT?MD.fill.toFixed(1)+'%':'??.?%'):res!=null?res.toFixed(1)+'%':'0.0%';const vd=res!=null&&!inj?verdictOf(res):null;const waiting=ix().some(i=>R.res[i]==null);
- const order=[...rk,...ix().filter(i=>R.res[i]==null)];
+ const order=[...rk,...seqOf('mold').filter(i=>R.res[i]==null)];
  const btn=R.fin?`<button class="holdbtn next" id="hold" disabled>🏆 모든 조 완료!</button>`:shown?`<button class="holdbtn next" id="hold" onclick="moldNext()">${waiting?'다음 조 ▶':'🏆 최종 결과 보기 ▶'} (Space)</button>`:`<button class="holdbtn" id="hold">🔥 꾹 누르고 있기 (Space)</button>`;
  return `<div class="gv ${SIDE_OFF?"noside":""}">`+head('사출기','🍷 와인잔 사출 챌린지',rbtn('mold'))+
  `<div class="gvb"><div class="panel main">${M3?moldStage3(num,vd):moldStage()}
@@ -2239,10 +2278,10 @@ VIEWS.mold=()=>{const M3=m3get(),R=G('mold');if(!R.res||R.res.length!==N()){R.re
  <div class="lb ${N()>8?'dense':''}">${order.map(i=>{const v=R.res[i],pl=rk.indexOf(i);return `<div class="row ${i===R.cur&&!R.fin?'cur':''} ${v==null?'wait':''}" data-flip="m${i}" style="--c:${T(i).color}" onclick="moldSel(${i})"><div class="no">${rankNo(rk,moldKey,i)}</div><div>${tl(i)}</div><div class="v">${v!=null?v.toFixed(1)+'%':'대기'}</div></div>`}).join('')}</div>
  ${shown&&!R.fin?`<button class="btn" onclick="moldRedo()">↺ 이 조 다시 도전</button>`:''}
  ${rk.length&&!R.fin?`<button class="btn" onclick="moldApply()">🏅 지금 순위로 점수 반영 (5, 3, 1점)</button>`:''}
- <div class="hint">조 이름을 누르면 그 조 차례로 바꿀 수 있어요</div></div></div></div>`};
+ ${seqFresh('mold')&&N()>1?`<button class="btn" onclick="drawOrder('mold')">🎲 순서 다시 뽑기</button>`:''}<div class="hint">조 이름을 누르면 그 조 차례로 바꿀 수 있어요</div></div></div></div>`};
 function moldSel(i){if(MD.phase!=='ready')return;const R=G('mold');R.cur=i;R.fin=false;SFX.click();save();render()}
 function moldRedo(){if(MD.phase!=='ready')return;const R=G('mold');R.res[R.cur]=null;R.fin=false;save();render()}
-function moldNext(){const R=G('mold');if(MD.phase!=='ready'||R.res[R.cur]==null||R.fin)return;const nx=ix().find(i=>R.res[i]==null);
+function moldNext(){const R=G('mold');if(MD.phase!=='ready'||R.res[R.cur]==null||R.fin)return;const nx=seqOf('mold').find(i=>R.res[i]==null);
  if(nx!=null){R.cur=nx;SFX.click()}else{R.fin=true;moldApply(true);SFX.party();confetti(true)}save();render()}
 AFTER.mold=()=>{if(M3I&&M3RUN){const h=document.getElementById('stage');if(h)M3RUN.attach(h)}const b=document.getElementById('hold'),R=G('mold');
  if(b&&R.res[R.cur]==null&&!R.fin){b.addEventListener('pointerdown',e=>{e.preventDefault();moldDown()});b.addEventListener('pointerup',moldUp);b.addEventListener('pointerleave',moldUp);b.addEventListener('pointercancel',moldUp)}
@@ -2278,8 +2317,8 @@ const rEase=t=>t<0?0:t>1?1:t*t*(3-2*t);
 const RSTG=[
  {id:'plug',emo:'🔌',name:'커넥터 꽂기',bpm:104,desc:'로봇팔이 <b>삐, 삐</b> 두 번 울리면 <b>세 번째 박자</b>에 꽂아요! 빠른 <b>삐삐</b>는 바로 다음 박자!'},
  {id:'catch',emo:'🎯',name:'부품 받아치기',bpm:110,desc:'날아온 부품이 <b>기판에 닿는 순간</b> 꾹! <b>뿅~</b> 소리 나는 배터리는 한 박자 더 느려요'},
- {id:'copy',emo:'🎵',name:'선배칩 따라 하기',bpm:100,desc:'선배칩이 친 리듬을 <b>다음 마디에 똑같이</b> 따라 쳐요'},
- {id:'remix',emo:'🔥',name:'LS 리믹스',bpm:120,desc:'앞의 세 가지가 <b>빠르게 섞여서</b> 나와요. 마지막 주자 파이팅!'}];
+];
+/* 2명이 한 스테이지씩: 따라 하기와 리믹스는 뺐다 (채보 함수에는 남겨 둠) */
 const RHJ={P:.055,G:.115,O:.175};
 let RH={st:null,cal:+(localStorage.getItem('rh_cal')||0)};
 /* ---------- 채보 ---------- */
@@ -2338,7 +2377,7 @@ function rhFinish(){const s=RH.st,R=G('conn');s.done=true;const n=s.hits.length,
  const sc=Math.max(0,Math.min(100,Math.round(pts/n-s.strays*3)));const t=rhTeam();(R.sc[t]=R.sc[t]||[])[R.mi]=sc;
  R.last={sc,ap:s.hits.every(h=>h.j==='P')&&!s.strays,fc:s.hits.every(h=>h.j&&h.j!=='O')&&!s.strays,mc:s.maxCombo||0,p:s.hits.filter(h=>h.j==='P').length,g:s.hits.filter(h=>h.j==='G').length,o:s.hits.filter(h=>h.j==='O').length,m:s.hits.filter(h=>!h.j).length,st:s.strays};R.phase='result';save();
  if(R.last.ap){SFX.party();confetti(true);flash();[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.12,.15+i*.09))}else if(sc>=85){SFX.party();confetti(false)}else if(sc>=60)SFX.fan();else [392,370,349].forEach((f,i)=>tone(f,.3,'sawtooth',.08,i*.25));render()}
-function rhNext(){const R=G('conn');if(R.phase==='result'){if(R.mi<3){R.mi++;R.phase='ready'}else{R.phase='teamdone';SFX.win()}}
+function rhNext(){const R=G('conn');if(R.phase==='result'){if(R.mi<RSTG.length-1){R.mi++;R.phase='ready'}else{R.phase='teamdone';SFX.win()}}
  else if(R.phase==='teamdone'){if(R.ti<R.order.length-1){R.ti++;R.mi=0;R.phase='ready'}else{R.phase='done';rhApply();SFX.party();confetti(true)}}save();render()}
 function rhRetry(){const R=G('conn');const t=rhTeam();if(R.sc[t])R.sc[t][R.mi]=undefined;R.phase='ready';RH.st=null;save();render()}
 function rhSkipTeam(){const R=G('conn');if(R.ti<R.order.length-1){R.ti++;R.mi=0;R.phase='ready';RH.st=null;save();render()}}
@@ -2459,6 +2498,22 @@ function rhDraw(cv){const r=cv.getBoundingClientRect(),dpr=Math.min(devicePixelR
   const m=Math.max(0,1-(now-s.missT)/.4);if(m>0){g.save();const vg=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.65);vg.addColorStop(0,'rgba(255,40,60,0)');vg.addColorStop(1,`rgba(255,40,60,${.45*m})`);g.fillStyle=vg;g.fillRect(0,0,W,H);g.restore()}}
  /* 피버 중에는 박자마다 반짝이는 소리가 한 겹 더 */
  {const fbn=Math.floor(nb);if(fbn!==s.fb){s.fb=fbn;if(s.fever&&fbn>=4&&fbn<s.ch.total-1){const th=s.th||RTH[0],A=th.arp[Math.floor((fbn-4)/4)%4];rT(s.t0+(fbn+1)*s.sp+(AC.outputLatency||0),A[fbn%3]*2,.09,'square',.03);rT(s.t0+(fbn+1.5)*s.sp+(AC.outputLatency||0),A[(fbn+2)%3]*2,.08,'square',.025)}}}
+ /* 타이밍 레인: 소리만으로 박자를 못 잡는 사람을 위해 누를 순간을 눈으로 보여 준다 */
+ {const LA=3.2*s.sp,lx=Math.max(230,W*.21),lw=W-252-lx,ly=H-58,lh=52,hx=lx+46,span=lw-80;
+  g.save();rp(g,lx,ly-lh/2,lw,lh,lh/2);g.fillStyle='rgba(6,12,31,.72)';g.fill();g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.18)';g.stroke();
+  /* 박자 눈금 */
+  for(let b=Math.ceil(nb);b<=nb+LA/s.sp+.01;b++){const x=hx+((b-nb)*s.sp)/LA*span;if(x>lx+lw-20)continue;g.fillStyle=b%4===0?'rgba(255,255,255,.32)':'rgba(255,255,255,.13)';g.fillRect(x-1.5,ly-lh/2+10,3,lh-20)}
+  /* 판정 원: 박자마다 살짝 커지고, 노트가 가까우면 빛난다 */
+  let near=9;s.hits.forEach(h=>{if(!h.j&&!h.m)near=Math.min(near,Math.abs(h.t-now))});const hot=Math.max(0,1-near/.28),bp2=nb>=4?Math.max(0,1-(((nb%1)+1)%1)*3):0;
+  if(hot>0){g.save();g.globalAlpha=hot*.55;const gl=g.createRadialGradient(hx,ly,4,hx,ly,64);gl.addColorStop(0,'#ffd34d');gl.addColorStop(1,'rgba(255,211,77,0)');g.fillStyle=gl;g.beginPath();g.arc(hx,ly,64,0,7);g.fill();g.restore()}
+  g.beginPath();g.arc(hx,ly,24+bp2*3,0,7);g.lineWidth=5;g.strokeStyle=hot>.6?'#ffd34d':'rgba(255,255,255,.85)';g.stroke();g.beginPath();g.arc(hx,ly,9,0,7);g.fillStyle=hot>.6?'#ffd34d':'rgba(255,255,255,.5)';g.fill();
+  /* 노트 */
+  g.save();rp(g,lx+6,ly-lh/2,lw-12,lh,lh/2);g.clip();
+  s.hits.forEach(h=>{const dt=h.t-now;if(h.j&&now-(h.pt||h.t)>.05)return;if(dt>LA||dt<-.35)return;const x=hx+dt/LA*span,e=s.ch.ev[h.ei],miss=h.m&&!h.j;const c=miss?'#ff6b6b':e.type==='plug'?(e.fast?'#ff9ad5':'#ffd34d'):e.type==='catch'?(e.kind==='s'?'#4ade80':'#7fe0ff'):'#c4a6ff';
+   g.globalAlpha=miss?Math.max(0,1+dt/.35):dt<0?Math.max(0,1+dt/.2):1;g.beginPath();g.arc(x,ly,19,0,7);g.fillStyle=c;g.fill();g.lineWidth=4;g.strokeStyle=OL;g.stroke();g.fillStyle=OL;g.font='900 17px Pretendard,Malgun Gothic';g.textAlign='center';g.textBaseline='middle';g.fillText(e.type==='plug'?'⚡':e.kind==='s'?'🔋':'●',x,ly+1);g.textBaseline='alphabetic'});
+  g.restore();g.globalAlpha=1;
+  pop(g,hot>.6?'지금!':'여기서 탁!',hx,ly-lh/2-10,hot>.6?24:16,hot>.6?'#ffd34d':'#c9d6ff');
+  g.restore()}
  // 카운트
  /* 실시간 점수 */
  {const n=s.hits.length,pts=s.hits.reduce((a,h)=>a+(h.j==='P'?100:h.j==='G'?70:h.j==='O'?30:0),0),sc=Math.max(0,Math.round(pts/n-s.strays*3));s.dsc=(s.dsc||0)+(sc-(s.dsc||0))*.2;
@@ -2476,8 +2531,7 @@ function rhDraw(cv){const r=cv.getBoundingClientRect(),dpr=Math.min(devicePixelR
    if(s.fever){const bx=W-96,by=170;g.save();g.translate(bx,by);g.rotate(Math.sin(now*6)*.06);pop(g,'FEVER',0,0,30,`hsl(${hue},95%,65%)`);g.restore()}}}
  // 콤보
  if(s.combo>=2){const a=Math.max(0,1-(now-s.comboT)*6),z=1+a*.4;g.save();g.translate(W-96,96);g.scale(z,z);pop(g,String(s.combo),0,0,64,'#fff');g.restore();pop(g,'COMBO',W-96,124,20,'#ffd34d')}
- // 박자 점
- if(nb>=4){const bi=Math.floor(nb)%4,ph=nb%1;for(let i=0;i<4;i++){const on=i===bi,rad=on?9+6*Math.max(0,1-ph*3):7;g.beginPath();g.arc(W/2-45+i*30,H-52,rad,0,7);g.fillStyle=on?'#ffd34d':'rgba(255,255,255,.55)';g.fill();g.lineWidth=3;g.strokeStyle=OL;g.stroke()}}
+ /* 박자 점은 타이밍 레인의 박자 눈금으로 대신한다 */
  // 타이밍 미터: 누른 순간이 빨랐는지 느렸는지
  {const mw=200,mx=W-mw-26,my=H-62,zx=d=>mx+mw/2+Math.max(-1,Math.min(1,d/RHJ.O))*(mw/2-5);rp(g,mx,my,mw,16,8);g.fillStyle='rgba(6,12,31,.5)';g.fill();g.fillStyle='rgba(127,224,255,.7)';rp(g,zx(-RHJ.G),my+3,zx(RHJ.G)-zx(-RHJ.G),10,5);g.fill();g.fillStyle='#ffd34d';rp(g,zx(-RHJ.P),my+3,zx(RHJ.P)-zx(-RHJ.P),10,5);g.fill();
   s.hits.forEach(h=>{if(h.j&&h.pt!=null&&now-h.pt<2.2){g.save();g.globalAlpha=1-(now-h.pt)/2.2;g.fillStyle='#fff';g.strokeStyle=OL;g.lineWidth=2;rp(g,zx(h.d)-3,my-6,6,28,3);g.fill();g.stroke();g.restore()}});
@@ -2516,15 +2570,15 @@ function rhCrowd(g,W,H,nb,now,s){const tc=T(rhTeam()).color,ch=Math.max(0,1-(now
 VIEWS.conn=()=>{const R=G('conn'),t=rhTeam(),stg=RSTG[R.mi]||RSTG[0],L=R.last||{};
  const card=(()=>{if(R.phase==='ready')return `<div class="rhcard popin"><div class="rhk">${chip(t)} &nbsp;${R.mi+1}번 주자 나와 주세요!</div><div class="rhs">${stg.emo} ${stg.name}</div><div class="rhth">${rhTheme().e} 이번 조 곡: <b>${rhTheme().n}</b>${R.mi===0?' <small>조마다 곡과 박자 배치가 달라요</small>':''}</div><div class="rhd">${stg.desc}</div><div class="rhseq">${RSTG.map((x,i)=>`<span class="${i===R.mi?'on':i<R.mi?'done':''}">${i+1}. ${x.emo} ${x.name}</span>`).join('')}</div><button class="btn gold big" onclick="rhStart()">▶ 시작 (스페이스 또는 클릭)</button></div>`;
   if(R.phase==='result'){const rt=L.sc>=85?['최고예요!','🌟','#ffd34d',3]:L.sc>=60?['좋아요!','👍','#7fe0ff',2]:L.sc>=30?['아쉬워요…','😅','#ffb0b0',1]:['다음엔 더 잘할 거예요','🥲','#ffb0b0',0];return `<div class="rhcard popin"><div class="rhk">${chip(t)} ${R.mi+1}번 주자 | ${stg.name}</div><div class="rhrate" style="color:${rt[2]}">${rt[1]} ${rt[0]}</div><div class="rhstars">${[0,1,2].map(i=>`<i class="${i<rt[3]?'on':''}" style="animation-delay:${.25+i*.18}s">★</i>`).join('')}</div>${L.ap?'<div class="rhbadge ap">✨ ALL PERFECT ✨</div>':L.fc?'<div class="rhbadge fc">🔥 FULL COMBO</div>':''}<div class="rhsc" id="rhscn">${L.sc}<small>점</small></div>${(()=>{const o=R.order.filter(x=>x!==t&&R.sc[x]&&R.sc[x][R.mi]!=null);if(!o.length)return '';const b=o.reduce((a,x)=>R.sc[x][R.mi]>R.sc[a][R.mi]?x:a,o[0]),bv=R.sc[b][R.mi];return L.sc>bv?'<div class="rhbest new">🏆 이 스테이지 신기록!</div>':`<div class="rhbest">이 스테이지 최고 ${tl(b)} <b>${bv}점</b>${L.sc===bv?' (동점)':''}</div>`})()}<div class="rhj"><span class="p">PERFECT ${L.p}</span><span class="g">GOOD ${L.g}</span><span>아슬 ${L.o}</span><span>MISS ${L.m}</span>${L.st?`<span>헛손질 ${L.st}</span>`:''}${L.mc>=2?`<span class="c">최대 콤보 ${L.mc}</span>`:''}</div><div style="display:flex;gap:10px;justify-content:center"><button class="btn" onclick="rhRetry()">↺ 이 주자 다시</button><button class="btn gold big" onclick="rhNext()">${R.mi<3?'다음 주자 ▶':'팀 결과 보기 ▶'} (스페이스)</button></div></div>`}
-  if(R.phase==='teamdone'){const s=R.sc[t]||[];const rk=rankTxt(R.order.filter(x=>R.sc[x]&&R.sc[x].length>=4).sort((a,b)=>rhTotal(b)-rhTotal(a)||a-b),rhTotal,t);return `<div class="rhcard popin"><div class="rhk">${chip(t)} 팀 결과</div><div class="rhsc" id="rhscn">${rhTotal(t)}<small> / 400</small></div><div class="rhj">${RSTG.map((x,i)=>`<span>${x.emo} ${s[i]==null?'-':s[i]}</span>`).join('')}</div>${rk?`<div class="rhrate" style="font-size:clamp(24px,2vw,36px);color:#ffd34d">현재 ${rk}</div>`:''}<button class="btn gold big" onclick="rhNext()">${R.ti<R.order.length-1?'다음 조 ▶':'최종 결과 ▶'} (스페이스)</button></div>`}
+  if(R.phase==='teamdone'){const s=R.sc[t]||[];const rk=rankTxt(R.order.filter(x=>R.sc[x]&&R.sc[x].length>=RSTG.length).sort((a,b)=>rhTotal(b)-rhTotal(a)||a-b),rhTotal,t);return `<div class="rhcard popin"><div class="rhk">${chip(t)} 팀 결과</div><div class="rhsc" id="rhscn">${rhTotal(t)}<small> / ${RSTG.length*100}</small></div><div class="rhj">${RSTG.map((x,i)=>`<span>${x.emo} ${s[i]==null?'-':s[i]}</span>`).join('')}</div>${rk?`<div class="rhrate" style="font-size:clamp(24px,2vw,36px);color:#ffd34d">현재 ${rk}</div>`:''}<button class="btn gold big" onclick="rhNext()">${R.ti<R.order.length-1?'다음 조 ▶':'최종 결과 ▶'} (스페이스)</button></div>`}
   if(R.phase==='done'){const o=R.order.slice().sort((a,b)=>rhTotal(b)-rhTotal(a)||a-b);return `<div class="rhcard popin"><div class="rhs">🏆 리듬 세상 최종 결과</div>${podCards(o,rhTotal,x=>rhTotal(x)+'점')}</div>`}
   return ''})();
  return `<div class="gv wideside ${SIDE_OFF?"noside":""}">`+head('전자부품','🎵 커넥터 리듬 세상',rbtn('conn'))+
  `<div class="gvb"><div class="panel main"><div class="rh3" id="rhbox"><canvas id="rhcv"></canvas>${R.phase!=='play'?`<div class="rhov">${card}</div>`:''}<div class="rhhud">${chip(t)} <b>${R.mi+1}번 주자</b></div></div></div>
- <div class="panel side"><h3>조별 점수 <span class="hint">4명 합계, 400점 만점</span></h3>
- <div class="rhtbl ${N()>8?'dense':''}"><div class="hd"><span>조</span>${RSTG.map(x=>`<span>${x.emo}</span>`).join('')}<span>합계</span></div>${R.order.map((x,i)=>{const s=R.sc[x]||[];return `<div class="${i===R.ti&&R.phase!=='done'?'cur':''}" style="--c:${T(x).color}"><span>${tl(x)}</span>${[0,1,2,3].map(k=>`<span class="${i===R.ti&&k===R.mi&&R.phase!=='done'&&R.phase!=='teamdone'?'now':''}">${s[k]==null?'-':s[k]}</span>`).join('')}<span><b>${rhTotal(x)}</b></span></div>`}).join('')}</div>
+ <div class="panel side"><h3>조별 점수 <span class="hint">${RSTG.length}명 합계, ${RSTG.length*100}점 만점</span></h3>
+ <div class="rhtbl ${N()>8?'dense':''}"><div class="hd"><span>조</span>${RSTG.map(x=>`<span>${x.emo}</span>`).join('')}<span>합계</span></div>${R.order.map((x,i)=>{const s=R.sc[x]||[];return `<div class="${i===R.ti&&R.phase!=='done'?'cur':''}" style="--c:${T(x).color}"><span>${tl(x)}</span>${RSTG.map((_,k)=>`<span class="${i===R.ti&&k===R.mi&&R.phase!=='done'&&R.phase!=='teamdone'?'now':''}">${s[k]==null?'-':s[k]}</span>`).join('')}<span><b>${rhTotal(x)}</b></span></div>`}).join('')}</div>
  <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><div class="rhsync"><span>🎚 싱크 보정</span><button class="btn sm" onclick="rhCal(-20)">-20</button><b id="rhcal">${RH.cal}ms</b><button class="btn sm" onclick="rhCal(20)">+20</button></div><div class="hint" style="margin-top:-4px">소리와 화면 박자가 어긋나 보일 때만 조절하세요</div>
- ${R.phase!=='done'?`<button class="btn" onclick="rhSkipTeam()">⏭ 이 조 건너뛰기</button>`:''}</div></div></div></div>`};
+ ${seqFresh('conn')&&N()>1&&R.phase==='ready'?`<button class="btn" onclick="drawOrder('conn')">🎲 순서 다시 뽑기</button>`:''}${R.phase!=='done'?`<button class="btn" onclick="rhSkipTeam()">⏭ 이 조 건너뛰기</button>`:''}</div></div></div></div>`};
 AFTER.conn=()=>{const cv=document.getElementById('rhcv'),box=document.getElementById('rhbox');const my=RH.loop=(RH.loop||0)+1;let alive=true;cleanups.push(()=>{alive=false;if(RH.st&&!RH.st.done){RH.st=null;const R=G('conn');if(R.phase==='play'){R.phase='ready';save()}}});
  if(box)box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;rhKey()});
  {const R=G('conn'),el=document.getElementById('rhscn');if(el&&RH.cnt!==R.phase+R.ti+'_'+R.mi){RH.cnt=R.phase+R.ti+'_'+R.mi;if(R.phase==='result')countUp(el,(R.last||{}).sc||0,750);else if(R.phase==='teamdone')countUp(el,rhTotal(rhTeam()),900)}}
@@ -2535,7 +2589,7 @@ KEYS.conn=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.re
 /* 룰 설명용 예시 화면 */
 function rhDemo(g,W0,H0,T0){const kS=H0/600,W=W0/kS,H=600;g.save();g.scale(kS,kS);const sp=60/104,nb=(T0%9.2)/sp;const list=[];for(let k=0;k<4;k++){const b=1+k*4;list.push({type:'plug',fast:false,start:b-.5,end:b+3.2,cues:[b,b+1],hits:[b+2],res:[nb>=b+2?'P':null]})}
  const e=list.find(x=>nb>=x.start&&nb<x.end)||list[0];const s={pressB:e.hits[0],hitT:(x)=>x.hits[0]};scPlug(g,W,H,nb,e,s,list);
- const ph=nb-e.cues[0];pop(g,ph<0?'':ph<1?'삐':ph<2?'삐':ph<2.6?'지금! 스페이스':'',W*.5,H*.93,40,ph>=2&&ph<2.6?'#ffd34d':'#fff');if(ph>=2&&ph<2.6)pop(g,'PERFECT!',W*.5,H*.38,52,'#ffd34d');g.restore()}
+ const ph=nb-e.cues[0];{const LA=3.2,lx=W*.14,lw=W*.72,ly=H-62,lh=58,hx=lx+70,span=lw-110;rp(g,lx,ly-lh/2,lw,lh,lh/2);g.fillStyle='rgba(6,12,31,.72)';g.fill();let near=9;list.forEach(x=>{near=Math.min(near,Math.abs(x.hits[0]-nb))});const hot=near<.3;g.beginPath();g.arc(hx,ly,24,0,7);g.lineWidth=5;g.strokeStyle=hot?'#ffd34d':'rgba(255,255,255,.85)';g.stroke();g.save();rp(g,lx+6,ly-lh/2,lw-12,lh,lh/2);g.clip();list.forEach(x=>{const d=x.hits[0]-nb;if(d<-.2||d>LA)return;const xx=hx+d/LA*span;g.beginPath();g.arc(xx,ly,19,0,7);g.fillStyle='#ffd34d';g.fill();g.lineWidth=4;g.strokeStyle=OL;g.stroke()});g.restore()}pop(g,ph<0?'':ph<1?'삐':ph<2?'삐':ph<2.6?'지금! 스페이스':'',W*.5,H*.5,40,ph>=2&&ph<2.6?'#ffd34d':'#fff');if(ph>=2&&ph<2.6)pop(g,'PERFECT!',W*.5,H*.38,52,'#ffd34d');g.restore()}
 
 /* ================= 4. 방산: 무한궤도 균형 잡기 ================= */
 /* ================= 4. 방산: 무한궤도 균형 잡기 ================= */
@@ -2568,7 +2622,7 @@ function blEnd(){const R=G('def');BL.over=true;BL.run=false;BL.fell=BL.t<BL_MAX;
 const blKey=t=>Math.round(G('def').times[t]*10);
 function blRank(){const R=G('def');return ix().filter(i=>R.times[i]!=null).sort((a,b)=>blKey(b)-blKey(a)||a-b)}
 function blStart(){const R=G('def');if(R.phase!=='ready'||R.done)return;ac();blInit();R.phase='play';save();render();engineOn()}
-function blNext(){const R=G('def');if(R.phase!=='over')return;const nx=ix().find(i=>R.times[i]==null);if(nx==null){R.phase='done';R.done=true;podiumPts('def',blRank(),[5,3,1],blKey);SFX.party();confetti(true)}else{R.turn=nx;R.phase='ready'}blInit();save();render()}
+function blNext(){const R=G('def');if(R.phase!=='over')return;const nx=seqOf('def').find(i=>R.times[i]==null);if(nx==null){R.phase='done';R.done=true;podiumPts('def',blRank(),[5,3,1],blKey);SFX.party();confetti(true)}else{R.turn=nx;R.phase='ready'}blInit();save();render()}
 function blRetry(){const R=G('def');R.times[R.turn]=null;R.phase='ready';blInit();save();render()}
 function blPick(i){const R=G('def');if(R.phase==='play')return;R.turn=i;R.phase='ready';R.done=false;blInit();save();render()}
 function blBest(){const R=G('def');let b=null;ix().forEach(i=>{if(i!==R.turn&&R.times[i]!=null&&(!b||R.times[i]>b.t))b={t:R.times[i],i}});return b}
@@ -2613,7 +2667,7 @@ VIEWS.def=()=>{const B3=b3get(),R=G('def');if(!R.times||R.times.length!==N()){R.
  const card=R.phase==='ready'?`<div class="rhcard popin"><div class="rhk">${chip(t)} &nbsp;대표 2명 나와 주세요!</div><div class="rhs">🛡️ 궤도 균형 잡기</div><div class="rhd">한 명은 <b>왼쪽</b>, 한 명은 <b>오른쪽</b> 담당! 둘이 호흡을 맞춰 중심을 잡고 <b>최대한 오래</b> 버텨요.<br>동시에 누르면 힘이 상쇄돼요. 돌풍과 선물 상자를 조심하세요</div><div class="rhseq"><span class="on">👈 왼쪽 담당: ← 또는 A</span><span class="on">오른쪽 담당 👉: → 또는 D</span></div>${blBest()?`<div class="rhd" style="font-size:clamp(17px,1.3vw,22px)">🥇 넘어야 할 기록 <b>${blBest().t.toFixed(1)}초</b> (${tl(blBest().i)})</div>`:''}<button class="btn gold big" onclick="blStart()">▶ 시작 (스페이스)</button></div>`
   :R.phase==='over'?(()=>{const tm=R.times[t];const q=rankInfo(rk,blKey,t)||{r:0},top=q.r===0&&!q.tie&&rk.length>1;return `<div class="rhcard popin"><div class="rhk">${chip(t)} 기록</div><div class="rhsc" id="blscn">${tm!=null?tm.toFixed(1):'-'}<small>초</small></div><div class="rhrate" style="font-size:clamp(28px,2.4vw,40px);color:#ffd34d">${top?'🎉 새로운 1위!':'현재 '+rankTxt(rk,blKey,t)}</div>${(R.sv||[])[t]?`<div class="rhj"><span class="c">😮‍💨 아슬아슬 세이브 ${R.sv[t]}번</span></div>`:''}<div style="display:flex;gap:10px;justify-content:center"><button class="btn" onclick="blRetry()">↺ 이 조 다시</button><button class="btn gold big" onclick="blNext()">${ix().some(i=>R.times[i]==null)?'다음 조 ▶':'최종 결과 ▶'} (스페이스)</button></div></div>`})()
   :R.phase==='done'?`<div class="rhcard popin"><div class="rhs">🏆 균형 잡기 최종 결과</div>${podCards(rk,blKey,x=>R.times[x].toFixed(1)+'초')}</div>`:'';
- const order=[...rk,...ix().filter(i=>R.times[i]==null)];
+ const order=[...rk,...seqOf('def').filter(i=>R.times[i]==null)];
  return `<div class="gv ${SIDE_OFF?"noside":""}">`+head('특수','🛡️ 무한궤도 균형 잡기',rbtn('def'))+
  `<div class="gvb"><div class="panel main"><div class="rh3" id="blbox" oncontextmenu="return false">${B3?'':'<canvas id="blcv" style="position:absolute;inset:0;width:100%;height:100%"></canvas>'}${card?`<div class="rhov">${card}</div>`:''}</div></div>
  <div class="panel side"><h3>조별 기록 <span class="hint">오래 버틸수록 위</span></h3>
@@ -2656,9 +2710,9 @@ function blDemo(g,W,H,T0){const t=T0%9,fall=t>6.6,sw=Math.sin(t*1.5),a=fall?.46:
 
 /* ================= 게임 인트로 (룰 + 예시) ================= */
 const INTRO={
- race:{steps:[['🎟️','각 조가 1등 할 것 같은 트랙터를 <b>하나씩</b> 골라요'],['🔢','1조부터 <b>순서대로</b> 트랙터 번호를 골라요. 같은 트랙터를 골라도 OK'],['🔥','트랙터마다 <b>변신, UFO 납치, 땅굴, 지름길, 부장님 전화</b> 같은 돌발 상황이 터져요'],['🚂','한 판에 2~3번 <b>대사건</b>! 화물열차, 무중력, 시간 정지, 꼴찌 대포… 끝까지 아무도 몰라요'],['🏆','1등 맞히면 <b>+3점</b>, 2등 맞히면 <b>+1점</b>']],keys:'트랙터 카드 아래 조 번호 클릭'},
+ race:{steps:[['🎟️','각 조가 1등 할 것 같은 트랙터를 <b>하나씩</b> 골라요'],['🔢','조마다 트랙터 카드 아래 <b>조 번호</b>를 눌러 골라요. 같은 트랙터를 골라도 OK'],['🔥','트랙터마다 <b>변신, UFO 납치, 땅굴, 지름길, 부장님 전화</b> 같은 돌발 상황이 터져요'],['😂','꼴찌가 갑자기 날아오르고 선두가 졸기도! 끝까지 아무도 몰라요'],['🏆','1등 맞히면 <b>+3점</b>, 2등 맞히면 <b>+1점</b>']],keys:'트랙터 카드 아래 조 번호 클릭'},
  mold:{steps:[['👆','조 대표가 버튼이나 스페이스바를 <b>꾹 누르면</b> 안전문이 닫히고 형체가 끝난 뒤 <b>사출 시작</b>'],['⏱','<b>정확히 10초 = 100%</b> (1초에 10%씩).  충전율, 시간, 금형 투시는 <b>50%까지만</b> 보여요'],['🙈','50% 이후는 <b>감으로!</b> 마음속으로 초를 세 보세요'],['✋','<b>100%</b>라고 느낄 때 손을 떼면 냉각, 형개, 로봇 취출 순으로 결과 공개'],['🏅','100%에 가까운 순서로 <b>5점, 3점, 1점</b>']],keys:'스페이스바 또는 화면 버튼 꾹 누르기'},
- conn:{steps:[['👥','조마다 <b>4명</b>이 나와서 <b>한 명씩 한 스테이지</b>를 맡아요'],['🔌','1번 <b>커넥터 꽂기</b>, 2번 <b>부품 받아치기</b>, 3번 <b>선배칩 따라 하기</b>, 4번 <b>LS 리믹스</b>'],['🥁','버튼은 <b>스페이스 하나(또는 클릭)</b>. 소리를 잘 듣고 박자에 맞춰 누르면 끝!'],['🏆','4명 점수 합계(400점 만점)로 순위, <b>1, 2, 3등에 5, 3, 1점</b>']],keys:'스페이스 또는 화면 클릭'},
+ conn:{steps:[['👥','조마다 <b>2명</b>이 나와서 <b>한 명씩 한 스테이지</b>를 맡아요'],['🔌','1번 <b>커넥터 꽂기</b>, 2번 <b>부품 받아치기</b>'],['🎯','화면 아래 <b>타이밍 레인</b>: 노트가 오른쪽에서 다가와 <b>노란 원에 닿는 순간</b> 누르면 PERFECT'],['🥁','버튼은 <b>스페이스 하나(또는 클릭)</b>. 소리와 노트를 같이 보면 쉬워요'],['🏆','2명 점수 합계(200점 만점)로 순위, <b>1, 2, 3등에 5, 3, 1점</b>']],keys:'스페이스 또는 화면 클릭'},
  def:{steps:[['👥','조마다 <b>대표 2명</b>이 나와서 <b>방향키를 하나씩</b> 맡아요'],['↔️','<b>왼쪽 담당은 ← (또는 A)</b>, <b>오른쪽 담당은 → (또는 D)</b>만 눌러요'],['🤝','둘이 <b>동시에 누르면 힘이 상쇄</b>돼요! 말로 신호를 맞추는 <b>호흡</b>이 핵심'],['🌬️','시간이 갈수록 <b>돌풍</b>이 세지고 <b>선물 상자</b>가 떨어져요. 기울기 25도를 넘으면 낙하산 탈출!'],['🏆','<b>오래 버틴 순서</b>로 1, 2, 3등에 5, 3, 1점 (최대 60초)']],keys:'왼쪽 담당 ←·A / 오른쪽 담당 →·D'}};
 VIEWS.intro=()=>{const b=BIZ.find(x=>x.v===IG),I=INTRO[IG],x=BIZX[IG];
  return `<div class="gv brief" style="--a1:${b.a[0]};--a2:${b.a[1]}"><div class="bhero"><img class="bka" src="${x.ka}" style="object-position:${x.bp}" alt="" onerror="this.remove()"><div class="bfade"></div>
