@@ -1872,7 +1872,7 @@ function drawTractor(g,x,y,s,col,wa,b,tilt){g.save();g.translate(x,y+(b||0));if(
 /* ================= 라우팅 ================= */
 let cleanups=[],VIEW='home';
 function clearAll(){cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[]}
-function go(v){closeAsk();if(DRAW){DRAW.tm.forEach(clearTimeout);removeEventListener('keydown',drawKey,true);DRAW.d.remove();DRAW=null}clearAll();if(v!=='race')rPreDrop();const ch=VIEW!==v;if(GDEF[v]&&ch&&S.setupDone){freshGame(v);drawAuto(v)}VIEW=v;try{history.replaceState(null,'','#'+v)}catch(e){}FLIPV=null;render();const app=document.getElementById('app');app.scrollTop=0;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
+function go(v){closeAsk();if(DRAW){DRAW.tm.forEach(clearTimeout);removeEventListener('keydown',drawKey,true);DRAW.d.remove();DRAW=null}clearAll();if(v!=='race')rPreDrop();const ch=VIEW!==v;const resume=RULEBACK===v&&VIEW==='intro';if(v!=='intro')RULEBACK=null;if(GDEF[v]&&ch&&S.setupDone&&!resume){freshGame(v);drawAuto(v)}VIEW=v;try{history.replaceState(null,'','#'+v)}catch(e){}FLIPV=null;render();const app=document.getElementById('app');app.scrollTop=0;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
 /* 다시 그릴 때 data-flip 이 붙은 줄은 이전 위치에서 새 위치로 미끄러지듯 움직인다 */
 let FLIPV=null;
 function flipSnap(){const m={};document.querySelectorAll('#app [data-flip]').forEach(e=>{m[e.dataset.flip]=e.getBoundingClientRect().top});return m}
@@ -1887,14 +1887,14 @@ function baseOf(k){const b=(G(k).base||[]).slice();const a=zN();b.forEach((v,i)=
 function freshGame(k){S.g[k]=GDEF[k]();S.g[k].base=(S.sc[k]||[]).slice();if(k==='mold'){cancelAnimationFrame(MD.raf);MD.phase='ready';MD.fill=0}if(k==='conn'){RH.st=null}if(k==='def'){if(typeof blInit==='function')blInit()}save()}
 function resetGame(k){ask('이 게임을 처음부터 다시 할까요?<small>이번에 들어와서 받은 점수만 지워지고, 그 전 점수는 그대로예요</small>','처음부터 다시',()=>{const b=G(k).base;freshGame(k);S.g[k].base=b||S.g[k].base;S.sc[k]=baseOf(k);save();render();drawAuto(k)})}
 let SIDE_OFF=(()=>{try{return sessionStorage.getItem("sideoff")==="1"}catch(e){return false}})();function toggleSide(){SIDE_OFF=!SIDE_OFF;try{sessionStorage.setItem("sideoff",SIDE_OFF?"1":"0")}catch(e){}SFX.click();render()}
-const rbtn=k=>("mold conn def".includes(k)?`<button class="btn" onclick="toggleSide()">${SIDE_OFF?"📋 기록 펼치기":"📋 기록 접기"}</button>`:"")+`<button class="btn" onclick="IG='${k}';go('intro')">📖 룰 보기</button><button class="btn" onclick="resetGame('${k}')">처음부터</button>`;
+const rbtn=k=>("mold conn def".includes(k)?`<button class="btn" onclick="toggleSide()">${SIDE_OFF?"📋 기록 펼치기":"📋 기록 접기"}</button>`:"")+`<button class="btn" onclick="IG='${k}';RULEBACK='${k}';go('intro')">📖 룰 보기</button><button class="btn" onclick="resetGame('${k}')">처음부터</button>`;
 
 
 /* ================= 순서 뽑기: 사출기, 전자부품, 특수는 조 순서를 무작위로 ================= */
 function seqOf(k){const R=G(k),all=ix();if(!Array.isArray(R.seq)||R.seq.length!==all.length||all.some(i=>R.seq.indexOf(i)<0))return all;return R.seq}
 function seqFresh(k){const R=G(k);if(k==='mold')return !(R.res||[]).some(v=>v!=null);if(k==='def')return !(R.times||[]).some(v=>v!=null);if(k==='conn')return !Object.values(R.sc||{}).some(a=>a&&a.some(v=>v!=null));return false}
 function seqApply(k){const R=G(k),q=seqOf(k);if(k==='mold'){R.cur=q[0];R.fin=false}else if(k==='def'){R.turn=q[0];R.phase='ready';if(typeof blInit==='function')blInit()}else if(k==='conn'){R.order=q.slice();R.ti=0;R.mi=0;R.phase='ready';RH.st=null}save();render()}
-let DRAW=null;
+let DRAW=null,RULEBACK=null;
 function drawKey(e){if(!DRAW)return;e.stopImmediatePropagation();if(e.repeat)return;if(e.key==='Enter'||e.code==='Space'){e.preventDefault();if(DRAW.ready)drawClose()}else if((e.key||'').toLowerCase()==='r'){e.preventDefault();drawRoll()}else if(e.key==='Escape'){e.preventDefault();drawClose()}}
 function drawOrder(k){if(DRAW||N()<2)return;const b=BIZ.find(x=>x.v===k);const d=document.createElement('div');d.className='drawov';
  d.innerHTML=`<div class="drawcard"><div class="dk">🎲 순서 뽑기</div><div class="dt">${b?b.n:''}</div><div class="dsub">어느 조가 먼저 할까요?</div><div class="dgrid" style="--cols:${N()<=4?N():N()<=6?3:N()<=8?4:N()<=10?5:6}">${ix().map((_,j)=>`<div class="dslot" id="ds${j}"><span class="dn">${j+1}</span><span class="dc"></span></div>`).join('')}</div><div class="dbtns"><button class="btn" id="drre" onclick="drawRoll()">🎲 다시 뽑기 (R)</button><button class="btn gold big" id="drgo" onclick="drawClose()" disabled>이 순서로 시작 ▶ (Enter)</button></div></div>`;
@@ -2128,8 +2128,8 @@ function rStep(dt){dt*=RC.ts;RC.t+=dt;const R=G('race'),nT=TRACTORS.length;
   const mm=md.m*(RC.bm?RC.bm[k]:1),v=RC.v[k]*mm*(mm>0?catchup*spurt*drag:1);RC.pos[k]=Math.max(0,Math.min(1,RC.pos[k]+v*dt));RC.wa[k]+=v*dt*420;
   if(md.m>0&&Math.random()<dt*7)RC.parts.push({k,type:'exh',x:RC.pos[k],life:1,dy:Math.random()});
   if(Math.random()<.5)RC.parts.push({k,type:md.type==='nitro'?'fire':md.type==='mud'?'mud':md.type==='engine'?'smoke':md.type==='gold'?'spark':'dust',x:RC.pos[k],life:1,dy:Math.random()});
-  if(RC.pos[k]>=1){RC.fin.push(k);RC.vf[k]=Math.min(.08,Math.max(.035,v));md.m=1;md.t=0;md.lab='';md.type='';rFinish(k)}}
- RC.fin.forEach(k=>{RC.ext[k]+=RC.vf[k]*dt;RC.vf[k]*=Math.max(0,1-.18*dt);RC.wa[k]+=RC.vf[k]*dt*420});
+  if(RC.pos[k]>=1){RC.fin.push(k);RC.vf[k]=Math.min(.08,Math.max(.035,v));/* 진행 중인 개그(변신, 코스 이탈 등)는 결승 뒤에도 자연스럽게 끝까지 이어 간다 */md.m=1;rFinish(k)}}
+ RC.fin.forEach(k=>{const fm=RC.md[k];if(fm.t>0){fm.t-=dt;if(fm.t<=0){fm.t=0;fm.lab='';fm.type=''}}RC.ext[k]+=RC.vf[k]*dt;RC.vf[k]*=Math.max(0,1-.18*dt);RC.wa[k]+=RC.vf[k]*dt*420});
  if(!RC.bm)RC.bm=TRACTORS.map(()=>1);
  if(RC.big){const B=RC.big,D=BIGS[B.type];B.t+=dt;if(D.step)D.step(B,live);if(B.t>=B.T||RC.fin.length){RC.big=null;RC.bm.fill(1)}else live.forEach(k=>RC.bm[k]=D.bm(B,k))}
  else if(!RC.fin.length&&!RC.photo){if(RC.bigTh==null){/* 대사건(열차, 마법진 등)은 쓰지 않는다: 개별 개그만 */RC.bigTh=[];RC.bigUsed=[]}
@@ -2720,7 +2720,7 @@ VIEWS.intro=()=>{const b=BIZ.find(x=>x.v===IG),I=INTRO[IG],x=BIZX[IG];
  <div class="btxt"><div class="bkick"><button class="back" onclick="go('home')">← 홈</button><span class="gchip">GAME ${x.no} <em>/ 04</em></span><span>${b.biz} · HOW TO PLAY</span></div><h2>${b.n}</h2><p>${b.d}</p></div></div>
  <div class="intro"><div class="panel isteps">${I.steps.map((st,k)=>`<div class="istep" style="animation-delay:${.1+k*.1}s"><div class="ino">${k+1}</div><div class="iic">${st[0]}</div><div class="itx">${st[1]}</div></div>`).join('')}</div>
  <div class="panel idemo"><div class="idl"><i></i>PREVIEW · 예시 화면</div><canvas id="demo"></canvas></div></div>
- <div class="istart v2"><div class="bmeta"><span><i>👥</i><div><small>참가</small><b>${x.who}</b></div></span><span><i>🎮</i><div><small>조작</small><b>${I.keys}</b></div></span><span><i>🏆</i><div><small>점수</small>${medals(x)}</div></span></div><button class="btn gold big cta" onclick="go(IG)">▶ 게임 시작 <kbd>Enter</kbd></button></div></div>`};
+ <div class="istart v2"><div class="bmeta"><span><i>👥</i><div><small>참가</small><b>${x.who}</b></div></span><span><i>🎮</i><div><small>조작</small><b>${I.keys}</b></div></span><span><i>🏆</i><div><small>점수</small>${medals(x)}</div></span></div><button class="btn gold big cta" onclick="go(IG)">${RULEBACK===IG?'▶ 게임으로 돌아가기':'▶ 게임 시작'} <kbd>Enter</kbd></button></div></div>`};
 KEYS.intro=e=>{if(e.key==='Enter'){e.preventDefault();go(IG)}};
 AFTER.intro=()=>{const cv=document.getElementById('demo');let alive=true;cleanups.push(()=>alive=false);const t0=performance.now();
  (function loop(now){if(!alive)return;const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;if(cv.width!==Math.round(r.width*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);DEMO[IG](g,r.width,r.height,(now-t0)/1000);requestAnimationFrame(loop)})(t0)};
