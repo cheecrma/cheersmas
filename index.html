@@ -1294,11 +1294,12 @@ function create(host,hud){let renderer;try{renderer=new THREE.WebGLRenderer({ant
     g.restore();g.textAlign='left'}
    if(rt.ts<1&&!rt.rp){g.font=F(36);g.textAlign='center';g.lineWidth=7;g.lineJoin='round';g.strokeStyle='rgba(6,12,31,.85)';const py2=H*.075+m+bh+34*u+Math.sin(st.t*6)*2;g.strokeText('📸 PHOTO FINISH',W2/2,py2);g.fillStyle='#fff';g.fillText('📸 PHOTO FINISH',W2/2,py2);g.textAlign='left'}}
   if(rt.flashA>0){g.fillStyle=`rgba(255,255,255,${rt.flashA*.75})`;g.fillRect(0,0,W2,H)}}
+ const podSp=new THREE.SpotLight(0xffffff,0,60,.5,.4);podSp.position.set(0,-40,0);scene.add(podSp,podSp.target);
  function podium(order){st.podium=true;W.pod.visible=true;const P=W.pod.position;T3.forEach((t,k)=>{t.flame.visible=false;t.puddle.visible=false;t.G.scale.setScalar(1);if(t.gag){t.gag.robot.visible=false;t.gag.wings.visible=false;t.gag.ufo.visible=false;t.gag.snow.visible=false;t.gag.zzz.visible=false}const pl=order.indexOf(k);if(pl>2){t.G.visible=false;return}const [x,h]=[[0,3.2],[-7,2.2],[7,1.4]][pl];t.G.position.set(P.x+x-.3,h,P.z);t.baseY=h;t.G.rotation.set(0,-Math.PI/2,0)});
-  const sp=new THREE.SpotLight(0xffffff,3,60,.5,.4);sp.position.set(P.x,26,P.z+8);sp.target.position.copy(P);sp.castShadow=true;scene.add(sp,sp.target)}
+  podSp.intensity=3;podSp.position.set(P.x,26,P.z+8);podSp.target.position.copy(P);podSp.target.updateMatrixWorld()}
  function dispose(){try{renderer.dispose();renderer.forceContextLoss()}catch(e){}renderer.domElement.remove()}
  function celebrate(col){const cs=[col,'#f5c04a','#ffffff','#fa002d','#22c55e','#3b82f6','#ec4899'];for(let i=0;i<14;i++)st.fw.push({d:i*.28+Math.random()*.15,x:TL-14+Math.random()*44,z:-22+Math.random()*16,y:11+Math.random()*9,c:cs[i%cs.length],up:0})}
- if((typeof X3!=='undefined')){X3.warm(renderer,scene,cam);X3.qReset()}return {frame,podium,dispose,celebrate,_st:st}}
+ let _wl=null;if((typeof X3!=='undefined')){_wl=X3.warmLater(renderer,scene,cam,'race');X3.qReset()}return {frame,podium,dispose,celebrate,_st:st,_wl}}
 
 /* ---------- 썸네일 ---------- */
 let TR=null;const THUMB={};
@@ -1351,8 +1352,14 @@ const Q={lv:0,acc:0,n:0,skip:2,slow:0};
 function qApply(r){if(r.userData_q===Q.lv)return;r.userData_q=Q.lv;const d=Math.min(devicePixelRatio||1,1.5);r.setPixelRatio([d,Math.min(d,1.25),1,.8][Q.lv]);const t=Q.lv>=2?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;if(r.shadowMap.type!==t){r.shadowMap.type=t;r.shadowMap.needsUpdate=true}}
 function autoQ(r){const now=performance.now(),dt=r._qt?(now-r._qt)/1000:0;r._qt=now;qApply(r);if(Q.skip>0){Q.skip-=dt;return}if(dt<=0||dt>.2)return;Q.acc+=dt;Q.n++;if(Q.acc>=2.5){const avg=Q.acc/Q.n;Q.acc=0;Q.n=0;if(avg>.024){if(++Q.slow>=2&&Q.lv<3){Q.lv++;Q.slow=0;Q.skip=1.5;console.info('화질 단계',Q.lv,'평균',(avg*1000).toFixed(1)+'ms')}}else Q.slow=0}}
 function qReset(){Q.skip=2;Q.acc=0;Q.n=0;Q.slow=0}
-function warm(renderer,scene,cam){const hid=[];scene.traverse(o=>{if(!o.visible){o.visible=true;hid.push(o)}});try{renderer.compile(scene,cam)}catch(e){}hid.forEach(o=>o.visible=false)}
-return {Q,autoQ,qReset,warm,cm,hex,ctex,noiseFill,std,ok,PSys,envMap,makeRenderer,runner,fit,damp,ease,textTex}})();
+function warm(renderer,scene,cam){const hid=[];scene.traverse(o=>{if(!o.visible&&!o.isLight){o.visible=true;hid.push(o)}});try{renderer.compile(scene,cam);renderer.render(scene,cam)}catch(e){}hid.forEach(o=>o.visible=false);try{renderer.render(scene,cam)}catch(e){}}
+/* 셰이더 미리 컴파일을 잘게 나눠서: 재질 하나씩, 화면이 쉴 때마다 그려 둔다 (한 번에 하면 수 초 멈춤) */
+function warmLater(renderer,scene,cam,own){const R=o=>o.isMesh||o.isPoints||o.isLine||o.isSprite;const by=new Map();scene.traverse(o=>{if(!R(o))return;const ms=Array.isArray(o.material)?o.material:[o.material];const k=ms.map(m=>m&&m.uuid).join()+(o.castShadow?'s':'')+(o.receiveShadow?'r':'');if(!by.has(k))by.set(k,[]);by.get(k).push(o)});
+ const chunks=[...by.values()];let i=0;const st={done:false,n:chunks.length,i:0};const later=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,30);
+ const step=()=>{if(st.stop)return;st.i=i;if(own&&typeof VIEW!=='undefined'&&VIEW!==own&&!['home','intro','setup'].includes(VIEW)){setTimeout(()=>later(step),800);return}if(i>=chunks.length){try{renderer.render(scene,cam)}catch(e){}st.done=true;return}const t0=performance.now();
+  while(i<chunks.length&&performance.now()-t0<10){const ch=chunks[i++];const saved=[];scene.traverse(o=>{saved.push(o,o.visible);if(R(o))o.visible=false;else if(!o.isLight)o.visible=true});const fc=ch.map(o=>o.frustumCulled);ch.forEach(o=>{o.visible=true;o.frustumCulled=false});try{renderer.render(scene,cam)}catch(e){}ch.forEach((o,j)=>o.frustumCulled=fc[j]);for(let j=0;j<saved.length;j+=2)saved[j].visible=saved[j+1]}
+  later(step)};later(step);return st}
+return {Q,autoQ,qReset,warm,warmLater,cm,hex,ctex,noiseFill,std,ok,PSys,envMap,makeRenderer,runner,fit,damp,ease,textTex}})();
 
 /* ================= 3D 사출기 (와인잔 사출) ================= */
 const MOLD3D=(function(){
@@ -1603,8 +1610,9 @@ function create_(){const renderer=makeRenderer({clip:true,exposure:.95});if(!ren
   cam.position.copy(st.camP);if(st.shake){cam.position.x+=(Math.random()-.5)*st.shake;cam.position.y+=(Math.random()-.5)*st.shake}cam.lookAt(st.camL);
   F.bulbs.forEach((b,i)=>b.visible=((st.t*2+i)|0)%3!==0);F.star.rotation.y+=dt;
   PN.update(dt);PA.update(dt);renderer.render(scene,cam)}
- // 초기 1프레임용
- X3.warm(renderer,scene,cam);return {renderer,frame}}
+ // 초기 1프레임용 (넘침 재질도 미리 컴파일되게 숨긴 조각 하나)
+ {const fw=new THREE.Mesh(new THREE.BoxGeometry(.01,.01,.01),flashM);fw.castShadow=true;fw.visible=false;fw.position.set(0,-50,0);scene.add(fw)}
+ const _wl=X3.warmLater(renderer,scene,cam,'mold');return {renderer,frame,_wl}}
 return {create}})();
 
 /* ================= 3D 방산 (궤도 균형 잡기) ================= */
@@ -1746,7 +1754,7 @@ function create_(){const renderer=makeRenderer({exposure:1.0});if(!renderer)retu
   if(st.brk&&!st.fall){const d=st.brk.dir;tv.set(d*6,25,62);tl.set(d*7,15,0)}else if(st.fall){tv.set(tankW.position.x*.5,Math.max(12,tankW.position.y+9),52);tl.set(tankW.position.x*.6,Math.max(6,tankW.position.y+1),0)}else{const idle=!B.run&&!(B.cnt>0&&R.phase==='play');const az=Math.max(1,1.45/cam.aspect);tv.set(Math.sin(st.t*.3)*(idle?5:1.2),26.5+(idle?1.5:0),(idle?50:45)*az);tl.set(0,20.2,0)}
   st.camP.lerp(tv,Math.min(1,dt*(st.fall?2:3)));if(window.__snap)st.camP.copy(tv);st.shake=Math.max(st.shake-dt*1.5,B.gd>0?.25:0);cam.position.copy(st.camP);if(st.shake>0){cam.position.x+=(Math.random()-.5)*st.shake;cam.position.y+=(Math.random()-.5)*st.shake}cam.lookAt(tl);
   PA.update(dt);PN.update(dt,wind);SNOW.update(dt);renderer.render(scene,cam);hudDraw(host.clientWidth,host.clientHeight)}
- X3.warm(renderer,scene,cam);return {renderer,frame,hud}}
+ const _wl=X3.warmLater(renderer,scene,cam,'def');return {renderer,frame,hud,_wl}}
 return {create}})();
 </script>
 <script>
@@ -2041,8 +2049,8 @@ let RC=null;
 let RPRE=null;
 function rPrebuild(){if(RPRE||VIEW!=='race'||G('race').phase!=='bet')return;try{if(!R3D.ok())return;const host=document.createElement('div');host.id='r3';host.style.cssText='position:absolute;inset:0';const cv=document.createElement('canvas');cv.id='rcv';const inst=R3D.create(host,cv);if(inst)RPRE={host,cv,inst}}catch(e){console.warn('3D 미리 만들기 실패',e)}}
 /* 첫 화면이나 룰 화면에서 쉬는 동안 사출기와 균형 잡기 3D 장면을 미리 만들어 둔다 (처음 들어갈 때 멈칫하지 않게) */
-let PREW=0;function preWarm(){if(PREW)return;PREW=1;const step=[()=>{try{m3get()}catch(e){}},()=>{try{b3get()}catch(e){}}];let i=0;const nx=()=>{if(i>=step.length)return;if(!['home','intro','setup'].includes(VIEW)){PREW=0;return}step[i++]();setTimeout(()=>window.requestIdleCallback?requestIdleCallback(nx,{timeout:2000}):nx(),400)};setTimeout(()=>window.requestIdleCallback?requestIdleCallback(nx,{timeout:2000}):nx(),1500)}
-AFTER.home=()=>preWarm();
+let PREW=0;function preWarm(){if(PREW)return;PREW=1;const step=[()=>{try{m3get()}catch(e){}},()=>{try{b3get()}catch(e){}}];/* 지금 설명 중인 게임 것부터 */if(VIEW==='intro'&&IG==='def')step.reverse();/* 레이스 베팅 화면 트랙터 사진도 하나씩 미리 */const th=TRACTORS.map((_,k)=>()=>{try{if(window.__ready)R3D.thumb(k)}catch(e){}});if(VIEW==='intro'&&IG!=='race')step.push(...th);else step.unshift(...th);let i=0;const nx=()=>{if(i>=step.length)return;if(!['home','intro','setup'].includes(VIEW)){PREW=0;return}/* 오프닝 연출 중에는 미루기 */if(typeof TITLE!=='undefined'&&TITLE){setTimeout(nx,1200);return}step[i++]();setTimeout(()=>window.requestIdleCallback?requestIdleCallback(nx,{timeout:2000}):nx(),400)};setTimeout(()=>window.requestIdleCallback?requestIdleCallback(nx,{timeout:2000}):nx(),1500)}
+AFTER.home=()=>preWarm();AFTER.setup=()=>preWarm();
 function rPreDrop(){if(RPRE){try{RPRE.inst.dispose()}catch(e){}RPRE=null}}
 AFTER.race=()=>{const R=G('race');if(R.phase==='bet'){rBetPaint();setTimeout(()=>{const go=()=>rPrebuild();window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):go()},900);return}const nT=TRACTORS.length;
  RC={ext:Array(nT).fill(0),vf:Array(nT).fill(0),pos:Array(nT).fill(0),v:Array(nT).fill(0),tv:Array(nT).fill(.03),md:TRACTORS.map(()=>({m:1,t:0,lab:'',type:''})),wa:Array(nT).fill(0),fin:[],t:0,ts:1,nextEvt:3.0,parts:[],cows:[],camX:0,shake:0,photo:false,run:false,ended:false,flashA:0,cheerT:0,lastCast:0};
@@ -2722,7 +2730,7 @@ VIEWS.intro=()=>{const b=BIZ.find(x=>x.v===IG),I=INTRO[IG],x=BIZX[IG];
  <div class="panel idemo"><div class="idl"><i></i>PREVIEW · 예시 화면</div><canvas id="demo"></canvas></div></div>
  <div class="istart v2"><div class="bmeta"><span><i>👥</i><div><small>참가</small><b>${x.who}</b></div></span><span><i>🎮</i><div><small>조작</small><b>${I.keys}</b></div></span><span><i>🏆</i><div><small>점수</small>${medals(x)}</div></span></div><button class="btn gold big cta" onclick="go(IG)">${RULEBACK===IG?'▶ 게임으로 돌아가기':'▶ 게임 시작'} <kbd>Enter</kbd></button></div></div>`};
 KEYS.intro=e=>{if(e.key==='Enter'){e.preventDefault();go(IG)}};
-AFTER.intro=()=>{const cv=document.getElementById('demo');let alive=true;cleanups.push(()=>alive=false);const t0=performance.now();
+AFTER.intro=()=>{preWarm();const cv=document.getElementById('demo');let alive=true;cleanups.push(()=>alive=false);const t0=performance.now();
  (function loop(now){if(!alive)return;const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;if(cv.width!==Math.round(r.width*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);DEMO[IG](g,r.width,r.height,(now-t0)/1000);requestAnimationFrame(loop)})(t0)};
 function dTxt(g,t,x,y,sz,c,al){g.font=`900 ${sz}px Pretendard,Malgun Gothic`;g.textAlign=al||'center';if(c!=='#0a1430'&&c!=='#111'){g.lineWidth=6;g.strokeStyle='rgba(6,12,31,.8)';g.strokeText(t,x,y)}g.fillStyle=c||'#fff';g.fillText(t,x,y);g.textAlign='left'}
 const DEMO={
